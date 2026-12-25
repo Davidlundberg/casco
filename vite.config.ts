@@ -1,0 +1,41 @@
+/// <reference types="vitest/config" />
+import { defineConfig, type Plugin } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+const CSP = [
+  "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data: blob:",
+  "font-src 'self'", "connect-src 'self'", "worker-src 'self' blob:", "manifest-src 'self'",
+  "object-src 'none'", "base-uri 'none'", "form-action 'none'",
+].join('; ');
+
+/** Added at build time only: the dev server needs inline styles and a websocket. */
+const csp: Plugin = {
+  name: 'casco-csp',
+  apply: 'build',
+  transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
+};
+
+export default defineConfig({
+  base: './',
+  test: { include: ['tests/sim/**/*.test.ts', 'tests/ui/**/*.test.ts'] },
+  build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
+  plugins: [
+    csp,
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: false,
+      includeAssets: ['icon-180.png', 'icon.svg'],
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'] },
+      manifest: {
+        name: 'Casco', short_name: 'Casco', description: 'A village on Casco Bay, 1754.',
+        display: 'standalone', orientation: 'portrait',
+        theme_color: '#1b2736', background_color: '#1b2736',
+        start_url: './', scope: './',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+        ],
+      },
+    }),
+  ],
+});
