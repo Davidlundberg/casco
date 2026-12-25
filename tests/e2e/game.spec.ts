@@ -5,6 +5,14 @@ type Hook = { state: TownState; battle: BattleState | null; skip(s: number): voi
 declare global { interface Window { __casco: Hook } }
 
 const problems = new WeakMap<Page, string[]>();
+/** any touch that travels is a drag, and the village must never need one */
+const watchForDrags = () => {
+  let from: [number, number] | null = null;
+  const moved = (e: PointerEvent) => { if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 8) sessionStorage.setItem('dragged', '1'); };
+  addEventListener('pointerdown', (e) => { from = [e.clientX, e.clientY]; }, true);
+  addEventListener('pointermove', moved, true);
+  addEventListener('pointerup', (e) => { moved(e); from = null; }, true);
+};
 test.beforeEach(async ({ page, baseURL }) => {
   const list: string[] = [];
   problems.set(page, list);
@@ -35,6 +43,7 @@ async function layoutOk(page: Page, where: string) {
       if (!el.classList.contains('medal') && el.clientWidth && el.scrollWidth > el.clientWidth + 1) out.push(`clipped: ${name}`);
       if (el.tagName === 'BUTTON' && (r.width < 44 || r.height < 44)) out.push(`small target ${r.width}x${r.height}: ${name}`);
     }
+    for (const d of document.querySelectorAll<HTMLElement>('.tray .detail')) if (d.offsetHeight && d.scrollHeight > d.clientHeight + 1) out.push(`detail overflows by ${d.scrollHeight - d.clientHeight}: ${d.textContent?.slice(0, 40)}`);
     return out;
   });
   expect(bad, where).toEqual([]);
@@ -44,7 +53,7 @@ async function shot(page: Page, name: string) {
   if (test.info().project.name !== 'webkit-393') return;
   const list = problems.get(page)!;
   const before = list.length;
-  await page.screenshot({ path: `.qa-screenshots/ui4-e2e-${name}.png` });
+  await page.screenshot({ path: `.qa-screenshots/v2-ui-e2e-${name}.png` });
   await page.waitForTimeout(100);
   // Playwright adds its own stylesheet to take a picture, and our policy rightly refuses it
   const added = list.splice(before).filter((m) => !/Refused to apply a stylesheet/.test(m));
@@ -93,61 +102,75 @@ async function covered(page: Page, where: string, limit: number) {
   expect.soft(share, `${where} coverage`).toBeLessThanOrEqual(limit);
 }
 
-async function drag(page: Page, dx: number, dy: number) {
-  const { width, height } = page.viewportSize()!;
-  const x = width / 2 - dx / 2, y = height / 2 - dy / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  for (let i = 1; i <= 6; i++) { await page.mouse.move(x + (dx * i) / 6, y + (dy * i) / 6); await page.waitForTimeout(30); }
-  await page.waitForTimeout(150);
-  await page.mouse.up();
-  await page.waitForTimeout(500);
-}
-/** drag the ground until the spot is clear of the plaque and buttons, then tap it, as a player would */
-async function open(page: Page, id: string) {
-  const { width: w, height: h } = page.viewportSize()!;
-  const tray = page.locator('.tray');
-  const moves: [number, number][] = [[0, 260], [0, 260], [0, -260], [0, -260], [0, -260], [0, -260], [230, 0], [0, 260], [0, 260], [-230, 0], [-230, 0], [0, -260], [0, -260], [0, 260], [230, 0], [0, 260], [0, 260]];
-  await answerEvents(page);
-  await page.waitForTimeout(500);
-  let search = 0;
-  for (let i = 0; i < 40; i++) {
-    // the town keeps its own time: a card may come up while we look for the spot
-    if (await page.locator('.choice').count()) await answerEvents(page);
-    const a = await page.evaluate((n) => window.__casco.anchor(n), id);
-    if (!a) { await drag(page, ...moves[search++ % moves.length]!); continue; }
-    if (a.y <= 120 || a.y >= h - 170 || a.x <= 24 || a.x >= w - 24) {
-      await drag(page, Math.max(-200, Math.min(200, w / 2 - a.x)), Math.max(-240, Math.min(240, h / 2 - 60 - a.y)));
-      continue;
-    }
-    for (const dy of id === 'stockade' ? [0, 20, 40, -15] : [14, 30, 0, 46]) {
-      await page.touchscreen.tap(a.x, a.y + dy);
-      await page.waitForTimeout(120);
-      if (!(await tray.isVisible())) continue;
-      if ((await tray.getAttribute('data-target')) === id) { await page.waitForTimeout(1400); return; }
-      await close(page);
-    }
-  }
-  throw new Error(`cannot open ${id}`);
-}
+const tray = (page: Page) => page.locator('.tray');
 async function close(page: Page) {
   await page.locator('.tray .close').tap();
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(700);
 }
-async function build(page: Page, plot: string, verb: RegExp, choice?: string) {
+/** open a tray from its medallion, as a player would */
+async function medallion(page: Page, name: 'Build' | 'Improve' | 'Troops') {
+  await answerEvents(page);
+  await page.getByRole('button', { name, exact: true }).tap();
+  await expect(tray(page)).toHaveAttribute('data-view', name.toLowerCase());
+  await page.waitForTimeout(600);
+}
+/** tap a tile that can be seen; those further along are reached with the arrow key, never by swiping */
+async function pick(page: Page, key: string) {
+  const tile = tray(page).locator(`.tile[data-choice="${key}"]`);
+  const inSight = async () => {
+    const t = (await tile.boundingBox())!, row = (await tray(page).locator('.tiles').boundingBox())!;
+    return t.x >= row.x - 2 && t.x + t.width <= row.x + row.width + 2;
+  };
+  for (let i = 0; i < 12 && !(await inSight()); i++) {
+    await page.getByRole('button', { name: 'More choices' }).tap();
+    await page.waitForTimeout(600);
+  }
+  expect(await inSight(), `${key} can be brought into sight by tapping`).toBe(true);
+  await tile.tap();
+}
+/** press the tray's key, waiting in town time until the stores are enough; `open` gets back to the tray */
+async function press(page: Page, open: () => Promise<void>, key: string, verb: RegExp) {
   for (let i = 0; i < 30; i++) {
-    await open(page, plot);
-    // the town keeps its own time: an event card may arrive over the tray
-    if (await page.locator('.choice').count()) { await answerEvents(page); continue; }
-    if (choice) await page.locator(`.tile[data-choice="${choice}"]`).tap();
-    const b = page.locator('.tray').getByRole('button', { name: verb }).first();
-    const ok = (await b.getAttribute('aria-disabled')) === 'false';
-    if (ok) await b.tap();
-    await close(page);
-    if (ok) return;
+    await answerEvents(page);
+    if (!(await tray(page).isVisible())) await open();
+    if ((await tray(page).locator(`.tile[data-choice="${key}"]`).getAttribute('aria-pressed')) !== 'true') await pick(page, key);
+    const b = tray(page).getByRole('button', { name: verb });
+    if ((await b.getAttribute('aria-disabled')) === 'false') {
+      await b.tap();
+      await expect(tray(page)).toBeHidden(); // back to the whole village, to see it go up
+      await page.waitForTimeout(900);
+      return;
+    }
     await pass(page, 20);
   }
   throw new Error(`never affordable: ${verb}`);
+}
+/** tapping a building in the world still opens it */
+async function tapHouse(page: Page) {
+  const a = (await page.evaluate(() => window.__casco.anchor('g2')))!;
+  for (const dy of [30, 14, 46, 62]) {
+    await page.touchscreen.tap(a.x, a.y + dy);
+    await page.waitForTimeout(300);
+    if (await tray(page).isVisible()) break;
+  }
+  await expect(tray(page)).toHaveAttribute('data-view', 'plot');
+  await expect(tray(page)).toHaveAttribute('data-target', 'g2');
+  await close(page);
+}
+/** the four medallions are large and keep to the foot of the screen */
+async function commandBarOk(page: Page) {
+  const boxes = await page.locator('.townbar .medal').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+  expect(boxes).toHaveLength(4);
+  const h = page.viewportSize()!.height;
+  for (const r of boxes) {
+    expect(r.width).toBeGreaterThanOrEqual(56);
+    expect(r.top).toBeGreaterThanOrEqual(h - 112);
+  }
+}
+async function trayOk(page: Page, where: string) {
+  await layoutOk(page, where);
+  const { height } = (await tray(page).boundingBox())!;
+  expect(height / page.viewportSize()!.height, `${where} tray height`).toBeLessThanOrEqual(0.38);
 }
 async function muster(page: Page) {
   await tap(page, 'Muster');
@@ -203,6 +226,7 @@ async function fight(page: Page, onClose: () => Promise<void>) {
 }
 
 test('from Begin to the end screen by tapping', async ({ page }) => {
+  await page.addInitScript(watchForDrags);
   await page.goto('./?test=1');
   await booted(page);
   await expect(page.getByRole('button', { name: 'Begin' })).toBeVisible();
@@ -213,17 +237,21 @@ test('from Begin to the end screen by tapping', async ({ page }) => {
   await expect(page.locator('.village .date')).toHaveAttribute('data-date', 'Spring 1754');
   await page.waitForTimeout(1800);
   await layoutOk(page, 'village');
+  await commandBarOk(page);
   await shot(page, 'village');
-  await covered(page, 'village', 0.15);
+  await covered(page, 'village', 0.2);
+  // the first launch leads to Build
+  await expect(page.locator('.cmd.build')).toHaveClass(/lead/);
+  await expect(page.locator('.ribbon')).toContainText('Tap Build');
 
-  await open(page, 'g1');
-  await layoutOk(page, 'tray');
-  await shot(page, 'tray');
-  await covered(page, 'tray', 0.38);
-  await close(page);
-
-  await build(page, 'g1', /^Build Meetinghouse/, 'meetinghouse');
-  expect((await state(page)).plots.find((p) => p.id === 'g1')!.building?.type).toBe('meetinghouse');
+  await medallion(page, 'Build');
+  await expect(tray(page).locator('.tile[data-choice="meetinghouse"]')).toHaveAttribute('aria-pressed', 'true');
+  await trayOk(page, 'build tray');
+  await shot(page, 'build');
+  await press(page, () => medallion(page, 'Build'), 'meetinghouse', /^Build Meetinghouse/);
+  await expect(page.locator('.toast')).toContainText('Meetinghouse started');
+  expect((await state(page)).plots.some((p) => p.building?.type === 'meetinghouse')).toBe(true);
+  await expect(page.locator('.cmd.build')).not.toHaveClass(/lead/);
 
   for (let i = 0; i < 30 && !(await page.locator('.choice').count()); i++) { await skip(page, 10); await page.waitForTimeout(100); }
   await expect(page.locator('.choice')).toHaveCount(2);
@@ -241,11 +269,57 @@ test('from Begin to the end screen by tapping', async ({ page }) => {
   expect(after.plots.map((p) => p.building?.type)).toEqual(before.plots.map((p) => p.building?.type));
   expect(after.seenEvents).toEqual(before.seenEvents);
   expect(after.time).toBeGreaterThanOrEqual(before.time - 1);
+  await tapHouse(page);
 
-  await build(page, 'g3', /^Build Homestead/, 'homestead');
-  await pass(page, 30);
-  await build(page, 'stockade', /^Build/);
-  await pass(page, 40);
+  // the goal itself leads to the tile that meets it
+  await expect(page.locator('.ribbon')).toContainText('stockade');
+  const byGoal = async () => {
+    await answerEvents(page);
+    await page.locator('.ribbon').tap();
+    await expect(tray(page).locator('.tile[data-choice="stockade"]')).toHaveAttribute('aria-pressed', 'true');
+  };
+  await byGoal();
+  await shot(page, 'goal-wall');
+  await press(page, byGoal, 'stockade', /^Build Stockade/);
+  expect((await state(page)).stockade.level).toBe(1);
+
+  // and so does the list of needs
+  const byNeed = async () => {
+    await answerEvents(page);
+    await tap(page, 'Muster');
+    await layoutOk(page, 'needs');
+    await shot(page, 'needs');
+    await tap(page, 'Build: Two companies');
+    await expect(tray(page).locator('.tile[data-choice="homestead"]')).toHaveAttribute('aria-pressed', 'true');
+  };
+  await byNeed();
+  await press(page, byNeed, 'homestead', /^Build Homestead/);
+
+  await medallion(page, 'Improve');
+  await trayOk(page, 'improve tray');
+  await shot(page, 'improve');
+  await close(page);
+  await medallion(page, 'Troops');
+  await trayOk(page, 'troops tray');
+  await shot(page, 'troops');
+  await tray(page).getByRole('button', { name: /^Build Smithy/ }).tap();
+  await expect(tray(page)).toHaveAttribute('data-view', 'build');
+  await expect(tray(page).locator('.tile[data-choice="smithy"]')).toHaveAttribute('aria-pressed', 'true');
+  await close(page);
+
+  for (let i = 0; i < 20 && !(await page.locator('.ribbon').textContent())!.includes('Ready.'); i++) await pass(page, 10);
+  await expect(page.locator('.ribbon')).toContainText('Ready. Call the muster.');
+  await expect(page.locator('.toast')).toBeHidden(); // a passing word is not part of the standing interface
+  await layoutOk(page, 'ready');
+  await shot(page, 'ready');
+  await covered(page, 'village ready', 0.2);
+  await page.locator('.ribbon').tap();
+  await expect(page.getByRole('button', { name: 'Place the companies' })).toHaveAttribute('aria-disabled', 'false');
+  expect(await page.evaluate(() => sessionStorage.getItem('dragged')), 'no step drags').toBeNull();
+  await tap(page, 'Place the companies');
+  await expect(page.getByRole('button', { name: 'Sound the alarm' })).toBeVisible();
+  await tap(page, 'Back');
+  await page.waitForTimeout(1800);
 
   // a reload in the middle of a fight comes back to the village and says so
   await muster(page);

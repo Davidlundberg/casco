@@ -5,11 +5,12 @@ import { createModals } from './modal';
 import { createSheet } from './sheet';
 import { clearAll, loadPrefs, loadTown, savePrefs, saveTown } from './store';
 import { titleScreen } from './title';
-import { villageScreen } from './village';
+import { villageScreen, type Command } from './village';
 import { showEvent, showMuster } from './muster';
 import { placementScreen } from './placement';
 import { fightScreen, type Fight } from './fight';
 import { lossScreen, victoryScreen } from './end';
+import type { Target } from './choose';
 import type { Ctx, Mode, Screen } from './ctx';
 
 export function createApp(sim: SimApi, world: World, canvas: HTMLCanvasElement, root: HTMLElement, testHook: boolean, repairCost?: Ctx['repairCost']) {
@@ -79,7 +80,7 @@ export function createApp(sim: SimApi, world: World, canvas: HTMLCanvasElement, 
   function setBattleFlag(on: boolean) { ctx.prefs.inBattle = on; ctx.savePrefs(); }
   function toVillage() {
     ctx.b = null; world.setBattle(null); world.select(null);
-    const v = villageScreen(ctx, () => { sheet.close(); showMuster(ctx, modals, () => toPlacement(false)); }, toTitle);
+    const v = villageScreen(ctx, toTitle, { command, go });
     show('village', v);
     world.setView('village');
   }
@@ -116,15 +117,25 @@ export function createApp(sim: SimApi, world: World, canvas: HTMLCanvasElement, 
     ctx.b = null; world.setBattle(null); world.setView('village');
   }
 
-  function openSheet(id: string) {
-    if (!ctx.prefs.villageGuideDone) { ctx.prefs.villageGuideDone = true; ctx.savePrefs(); }
-    sheet.open(id);
+  function muster() {
+    if (ctx.s.phase === 'won') { ctx.toast('The raid is beaten. No muster is needed.'); return; }
+    sheet.close(); showMuster(ctx, modals, () => toPlacement(false), go);
+  }
+  function go(to: Target) {
+    if (to.open === 'muster') muster();
+    else sheet.open(to.open, to.key);
+  }
+  const command = (c: Command) => (c === 'muster' ? muster() : sheet.open(c));
+  /** a tap on the ground itself, or on the wall */
+  function openGround(id: string) {
+    if (id === 'stockade') sheet.open(ctx.s.stockade.level ? 'improve' : 'build', 'stockade');
+    else sheet.open('plot', '', id);
   }
 
   world.onTap((hit) => {
     if (modals.open) return;
     if (mode === 'village') {
-      if (hit?.kind === 'plot' || hit?.kind === 'stockade') openSheet(hit.kind === 'stockade' ? 'stockade' : hit.id);
+      if (hit?.kind === 'plot' || hit?.kind === 'stockade') openGround(hit.kind === 'stockade' ? 'stockade' : hit.id);
       else sheet.close();
     } else if (mode === 'placement' && hit) {
       if (hit.kind === 'lane') placing!.pickLane(hit.id as 'road');
@@ -138,7 +149,7 @@ export function createApp(sim: SimApi, world: World, canvas: HTMLCanvasElement, 
   // Screen readers and keyboards cannot tap a canvas, so every plot also has a plain button.
   const plotNav = h('nav', { class: 'plotnav', 'aria-label': 'Village plots' });
   for (const id of [...ctx.s.plots.map((p) => p.id), 'stockade']) {
-    plotNav.append(btn(id, () => { if (mode === 'village' && !modals.open) openSheet(id); }, { 'data-plot': id }));
+    plotNav.append(btn(id, () => { if (mode === 'village' && !modals.open) openGround(id); }, { 'data-plot': id }));
   }
   root.append(plotNav);
   let navClock = 0;

@@ -1,11 +1,36 @@
-// Long-lens camera: a free village view with drag, pinch and glide; a battle view fitted between the
+// Long-lens camera: a village view that holds every plot, with a little drag and pinch; a battle view fitted between the
 // interface bars; a low title shot across the bay; and framing of one plot above the build tray.
 import * as THREE from 'three';
+import { PLOTS, STREAM } from '../layout';
+import { ringPoint } from './land';
 
 export type ViewName = 'title' | 'village' | 'battle';
 interface Pose { x: number; y: number; z: number; dist: number; pitch: number; yaw: number; fov: number; shift: number }
 
-const HOME = { x: -0.2, z: 7, width: 17.4 };
+/** css px the interface bars take from the top, bottom and each side of the village view */
+const BARS = { top: 122, bottom: 112, side: 6 };
+/** how high what may be built on each kind of plot stands */
+const TALL = { green: 5.5, stream: 4.5, shore: 3.8, field: 2.6 };
+
+function ringPoints() {
+  const out: [number, number, number][] = [];
+  for (let i = 0; i < 16; i++) { const [x, z] = ringPoint((i / 16) * Math.PI * 2); out.push([x, 0, z], [x, 1.4, z]); }
+  return out;
+}
+/** every yard, every roof and the stockade line: what the village view must hold */
+function villagePoints() {
+  const out: [number, number, number][] = [];
+  for (const p of PLOTS) {
+    const c = Math.cos(p.rot), s = Math.sin(p.rot);
+    for (const [dx, dz] of [[-2.6, -2], [2.6, -2], [2.6, 2], [-2.6, 2]]) out.push([p.x + dx * c + dz * s, 0, p.z - dx * s + dz * c]);
+    out.push([p.x, TALL[p.kind], p.z - 0.5]);
+  }
+  out.push(...ringPoints());
+  // and the near bank of the stream where it passes the mill
+  const mill = PLOTS.find((p) => p.kind === 'stream')!;
+  out.push([Math.min(...STREAM.filter(([, z]) => Math.abs(z - mill.z) < 5).map(([x]) => x)) + 0.3, 0, mill.z]);
+  return out;
+}
 /** css px per world unit at the heart of the fight on a 390 wide phone: a man stands 32 px there */
 const BATTLE_PPU = 19;
 const rad = THREE.MathUtils.degToRad;
@@ -19,8 +44,11 @@ export class Rig {
   private bpan = new THREE.Vector2();
   private bzoom = 1;
   private vel = new THREE.Vector2();
+  private home: { key: string; pose: Pose } | null = null;
   private framed: { x: number; y: number; z: number; r: number; h: number; cover: number } | null = null;
-  private cur: Pose = { x: HOME.x, y: 0, z: HOME.z, dist: 80, pitch: 38, yaw: 0, fov: 22, shift: 0 };
+  /** the whole stockade line, held above a tray this many px high */
+  private wall: { cover: number; key: string; pose: Pose } | null = null;
+  private cur: Pose = { x: 0, y: 0, z: 6, dist: 90, pitch: 38, yaw: 0, fov: 22, shift: 0 };
   private from: Pose = { ...this.cur };
   private t = 1;
   private time = 0;
@@ -48,14 +76,33 @@ export class Rig {
   jump() { this.t = 1; this.followZ = this.followGoal; this.goal(); this.fitK = this.need; this.cur = this.goal(); this.apply(); }
   focusOn(f: { x: number; y: number; z: number; r: number; h: number; cover: number } | null) {
     this.ease();
-    this.framed = f;
+    this.framed = f; this.wall = null;
+    if (!f) { this.pan.set(0, 0); this.zoom = 1; }
+  }
+  frameWall(cover: number) {
+    this.focusOn(null);
+    this.wall = { cover, key: '', pose: this.cur };
   }
   resize(w: number, h: number) { this.w = w; this.h = h; this.camera.aspect = w / h; this.apply(); }
 
+  /** the fitted village pose, worked out once for each size of screen */
+  private village(): Pose {
+    const key = `${this.w}x${this.h}`;
+    if (this.home?.key !== key) this.home = { key, pose: this.fit(villagePoints(), 38, 22, BARS.top, BARS.bottom, BARS.side) };
+    return this.home.pose;
+  }
   private free(): Pose {
-    const tan = Math.tan(rad(11)), a = this.w / this.h;
-    const dist = Math.max(HOME.width / (2 * tan * a), 27 / (2 * tan)) / this.zoom;
-    return { x: HOME.x + this.pan.x, y: 0.4, z: HOME.z + this.pan.y, dist, pitch: 37, yaw: 0, fov: 22, shift: 0 };
+    const home = this.village();
+    return { ...home, x: home.x + this.pan.x, z: home.z + this.pan.y, dist: home.dist / this.zoom };
+  }
+  /** take over from wherever a framed plot left the camera, within the limits of the village view */
+  private unframe() {
+    const home = this.village();
+    this.zoom = THREE.MathUtils.clamp(home.dist / this.cur.dist, 0.95, 1.8);
+    this.pan.set(this.cur.x - home.x, this.cur.z - home.z);
+    this.framed = null; this.wall = null;
+    this.move(0, 0);
+    this.ease();
   }
 
   /** find target and distance so the points fill the screen between the two bars */
@@ -114,6 +161,11 @@ export class Rig {
       const p = pose(this.fitK);
       return { ...p, dist: p.dist / this.bzoom };
     }
+    if (this.wall) {
+      const key = `${this.w}x${this.h}`;
+      if (this.wall.key !== key) this.wall = { cover: this.wall.cover, key, pose: this.fit(ringPoints(), 38, 22, 64, this.wall.cover + 8, 6) };
+      return this.wall.pose;
+    }
     if (this.framed) {
       const f = this.framed, r = f.r;
       const pts: [number, number, number][] = [[f.x - r, 0, f.z], [f.x + r, 0, f.z], [f.x, 0, f.z + r * 0.75], [f.x, 0, f.z - r * 0.75], [f.x, f.h, f.z - 0.8]];
@@ -125,11 +177,7 @@ export class Rig {
   /** drag by screen pixels */
   drag(dx: number, dy: number, dt: number) {
     if (this.view === 'title') return;
-    if (this.framed) { // take over from where the framing left us
-      this.pan.set(this.cur.x - HOME.x, this.cur.z - HOME.z);
-      this.framed = null;
-      this.ease(); this.t = 1;
-    }
+    if (this.framed || this.wall) { this.unframe(); this.t = 1; }
     const perUnit = this.h / (2 * this.cur.dist * Math.tan(rad(this.cur.fov / 2)));
     const mx = -dx / perUnit, mz = -dy / (perUnit * Math.sin(rad(this.cur.pitch)));
     this.move(mx, mz);
@@ -141,15 +189,18 @@ export class Rig {
       this.bpan.x = THREE.MathUtils.clamp(this.bpan.x + mx, -6, 6);
       this.bpan.y = THREE.MathUtils.clamp(this.bpan.y + mz, -16, 14);
     } else {
-      this.pan.x = THREE.MathUtils.clamp(this.pan.x + mx, -13, 13);
-      this.pan.y = THREE.MathUtils.clamp(this.pan.y + mz, -22, 19);
+      // a little play when zoomed out, more when close; never enough to lose the village
+      const x = Math.min(6, 1.5 + (this.zoom - 1) * 8), z = Math.min(6, 2 + (this.zoom - 1) * 10);
+      this.pan.x = THREE.MathUtils.clamp(this.pan.x + mx, -x, x);
+      this.pan.y = THREE.MathUtils.clamp(this.pan.y + mz, -z, z);
     }
   }
   pinch(ratio: number) {
     if (this.view === 'battle') this.bzoom = THREE.MathUtils.clamp(this.bzoom * ratio, 0.85, 2);
     else if (this.view === 'village') {
-      if (this.framed) { this.pan.set(this.cur.x - HOME.x, this.cur.z - HOME.z); this.framed = null; }
-      this.zoom = THREE.MathUtils.clamp(this.zoom * ratio, 0.55, 1.8);
+      if (this.framed || this.wall) this.unframe();
+      this.zoom = THREE.MathUtils.clamp(this.zoom * ratio, 0.95, 1.8);
+      this.move(0, 0);
       this.t = 1;
     }
   }

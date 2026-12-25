@@ -13,13 +13,13 @@ const advance = (b: BattleState, seconds: number) => {
 };
 
 describe('battle', () => {
-  it('sends 4 to 6 bands in 3 waves with marines only at the end', () => {
+  it('sends 3 to 6 bands in 3 waves with marines only at the end', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const s = sim.newTown(seed);
       s.time = seed * 50;
       const b = sim.newBattle(s, {});
       const waveOf = (x: unknown) => (x as { wave: number }).wave;
-      expect(b.bands.length).toBeGreaterThanOrEqual(4);
+      expect(b.bands.length).toBeGreaterThanOrEqual(3);
       expect(b.bands.length).toBeLessThanOrEqual(6);
       expect(b.waves).toBe(3);
       expect(b.bands.filter((x) => x.kind === 'marine').every((x) => waveOf(x) === 2)).toBe(true);

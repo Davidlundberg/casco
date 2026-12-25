@@ -1,22 +1,12 @@
 import type { Res } from '../types';
 import { btn, cap, h, setAttr, setText } from './dom';
-import { icon } from './icons';
+import { icon, type IconName } from './icons';
 import { RES } from './words';
 import type { Ctx, Screen } from './ctx';
+import { affordableNow, goalFor, type Target } from './choose';
 
-const GOALS: Record<string, string> = {
-  'A meetinghouse': 'Raise a meetinghouse on the green.',
-  'A stockade': 'Raise a stockade round the village.',
-  'Two companies': 'Build a second homestead for a second company.',
-  'A season to recover': 'Repair, and wait a season before the muster.',
-};
-function goalText(ctx: Ctx, need: string) {
-  const { s } = ctx;
-  if (need === 'A meetinghouse' && s.plots.some((p) => p.building?.type === 'meetinghouse')) return 'The meetinghouse is going up.';
-  if (need === 'A stockade' && s.stockade.level > 0) return 'The stockade is going up.';
-  if (need === 'Two companies' && s.plots.filter((p) => p.building?.type === 'homestead').length > 1) return 'A second homestead is going up.';
-  return GOALS[need] ?? `Next: ${need}.`;
-}
+export type Command = 'build' | 'improve' | 'troops' | 'muster';
+
 const NS = 'http://www.w3.org/2000/svg';
 const R = 29;
 const AROUND = 2 * Math.PI * R;
@@ -30,7 +20,7 @@ function seasonRing() {
 }
 const SPEEDS = { 0: ['pause', 'paused'], 1: ['play', 'normal'], 3: ['fast', 'triple'] } as const;
 
-export function villageScreen(ctx: Ctx, onMuster: () => void, onTitle: () => void): Screen {
+export function villageScreen(ctx: Ctx, onTitle: () => void, on: { command(c: Command): void; go(to: Target): void }): Screen {
   const ring = seasonRing();
   const year = h('span', { class: 'year' });
   const season = h('span', { class: 'season' });
@@ -45,19 +35,30 @@ export function villageScreen(ctx: Ctx, onMuster: () => void, onTitle: () => voi
   let ratesLeft = 0;
   const plaque = btn(cells.map((c) => c.el), () => { rates.hidden = !rates.hidden; ratesLeft = 6; }, { class: 'plaque wood nails' });
 
-  const goal = h('span', { role: 'status' });
-  let openLeft = 12;
-  const ribbon = btn([icon('resolve'), goal], () => { openLeft = ribbon.classList.contains('folded') ? 9 : 0; fold(); }, { class: 'ribbon linen' });
-  const fold = () => {
-    ribbon.classList.toggle('folded', openLeft <= 0);
-    setAttr(ribbon, 'aria-expanded', String(openLeft > 0));
-    setAttr(ribbon, 'aria-label', `Goal: ${goal.textContent}`);
-  };
+  const goal = h('span', { class: 'words', role: 'status' });
+  let to: Target = { open: 'build' };
+  const ribbon = btn([icon('resolve'), goal, icon('go')], () => on.go(to), { class: 'ribbon linen' });
 
   const speed = btn([], () => ctx.setSpeed(ctx.speed === 1 ? 3 : ctx.speed === 3 ? 0 : 1), { class: 'speed medal' });
   let shown = -1;
-  const muster = btn([h('span', { class: 'medal' }, icon('drum')), h('span', { class: 'tag' }, 'Muster')], onMuster, { class: 'muster', 'aria-label': 'Muster' });
-  const el = h('div', { class: 'screen village' }, plaque, date, ribbon, rates, speed, muster);
+
+  const command = (id: Command, name: string, art: IconName) => {
+    const badge = h('span', { class: 'badge brass', 'aria-hidden': 'true', hidden: true });
+    const el = btn([h('span', { class: 'medal' }, icon(art), badge), h('span', { class: 'tag' }, name)], () => on.command(id), { class: `cmd ${id}`, 'aria-label': name });
+    return { el, badge };
+  };
+  const build = command('build', 'Build', 'build');
+  const improve = command('improve', 'Improve', 'improve');
+  const troops = command('troops', 'Troops', 'men');
+  const muster = command('muster', 'Muster', 'drum');
+  const bar = h('nav', { class: 'townbar', 'aria-label': 'Village orders' }, build.el, improve.el, troops.el, muster.el);
+  const el = h('div', { class: 'screen village' }, plaque, date, speed, ribbon, rates, bar);
+
+  const count = (c: ReturnType<typeof command>, n: number) => {
+    c.badge.hidden = !n;
+    setText(c.badge, String(n));
+    setAttr(c.el, 'aria-description', n ? `${n} can be done now` : 'Nothing affordable yet');
+  };
 
   let clock = 1;
   return {
@@ -85,18 +86,21 @@ export function villageScreen(ctx: Ctx, onMuster: () => void, onTitle: () => voi
         setAttr(speed, 'aria-label', `Speed: ${word}. Change`);
         setAttr(speed, 'data-speed', String(ctx.speed));
       }
-      if (openLeft > 0 && (openLeft -= dt) <= 0) fold();
       clock += dt;
       if (clock < 0.25) return;
       clock = 0;
-      const ready = sim.readiness(s);
-      const need = ready.needs.find((n) => !n.done);
-      muster.hidden = s.phase === 'won';
-      muster.classList.toggle('ready', ready.ok);
-      const text = !ctx.prefs.villageGuideDone ? 'Tap staked ground to build.'
-        : s.phase === 'won' ? 'The raid is beaten. Build as you like.'
-        : need ? goalText(ctx, need.text) : 'Ready to muster. Waiting brings a larger raid.';
-      if (goal.textContent !== text) { setText(goal, text); openLeft = 10; fold(); }
+      const now = affordableNow(sim, s, ctx.repairCost);
+      count(build, now.build);
+      count(improve, now.improve);
+      muster.el.classList.toggle('ready', sim.readiness(s).ok);
+      muster.el.classList.toggle('over', s.phase === 'won');
+      setAttr(muster.el, 'aria-disabled', String(s.phase === 'won'));
+      const first = !ctx.prefs.villageGuideDone && s.phase === 'growing' && !s.plots.some((p) => p.building?.type === 'meetinghouse');
+      build.el.classList.toggle('lead', first);
+      const next = first ? { text: 'Tap Build. Start with the meetinghouse.', to: { open: 'build', key: 'meetinghouse' } as Target } : goalFor(sim, s, ctx.repairCost);
+      to = next.to;
+      const words = next.text.replace(/(\d) more /g, '$1\u00a0more\u00a0'); // a count never parts from what it counts
+      if (goal.textContent !== words) { setText(goal, words); setAttr(ribbon, 'aria-label', `Goal: ${next.text}`); }
     },
   };
 }

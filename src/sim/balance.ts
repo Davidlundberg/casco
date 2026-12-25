@@ -88,11 +88,12 @@ export const CAPTAINS: [string, string][] = [
 
 /** raid size: 1.0 is an ordinary raid */
 export const RAID = {
-  base: 0.75, growth: 0.45, min: 0.55, max: 1.35,
+  /** a village that musters early meets a small raid; one that waits five years meets a large one */
+  base: 0.2, growth: 1.1, min: 0.2, max: 1.35,
   truckhouse: [0, 0.08, 0.13],
   sizeWords: [[0.85, 'a small party'], [1.0, 'a strong party'], [1.15, 'a large raid'], [9, 'a very large raid']] as [number, string][],
   /** bands per wave by scale */
-  waves: (scale: number): number[] => (scale < 0.88 ? [1, 1, 2] : scale < 1.12 ? [1, 2, 2] : [2, 2, 2]),
+  waves: (scale: number): number[] => (scale < 0.75 ? [1, 1, 1] : scale < 0.88 ? [1, 1, 2] : scale < 1.12 ? [1, 2, 2] : [2, 2, 2]),
 };
 
 export const MODS = {

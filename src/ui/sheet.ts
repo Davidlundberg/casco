@@ -1,30 +1,35 @@
 import type { BuildingType, Cost, Level } from '../types';
+import { companyMen } from '../sim/town';
 import { btn, h } from './dom';
 import { icon, type IconName } from './icons';
 import { duration, shortfall, costText, RES } from './words';
+import { shortName } from './placement';
+import { buildTiles, improveTiles, type BuildTile, type ImproveTile, type Target } from './choose';
 import type { Ctx } from './ctx';
 import type { Modals } from './modal';
 
+export type View = 'build' | 'improve' | 'troops' | 'plot';
 export interface Sheet {
   el: HTMLElement;
-  open(target: string): void;
+  /** `pick` is a tile key; `plot` is the ground that was tapped in the world */
+  open(view: View, pick?: string, plot?: string): void;
   close(): void;
   update(dt: number): void;
 }
 interface Act { verb: string; label: string; ok: boolean; why: string; style: 'brass' | 'iron'; run(): void }
+/** a tappable line that leads to another tile */
+interface Jump { title: string; note: string; label: string; to: Target | null }
 interface Choice {
-  key: string; name: string; art: { type: BuildingType; level: Level } | IconName;
+  key: string; name: string; /** shorter name under the picture */ short?: string; art: { type: BuildingType | 'stockade'; level: Level } | IconName;
   effect: string; history: string; cost: Cost | null; time: number; poor: boolean; acts: Act[];
+  /** the ground to frame while this is picked */
+  at: string | null;
+  flag?: { text: string; red: boolean };
+  jumps?: Jump[];
 }
 
-/** Picture of the real model, or a drawn stand-in until the world can render one. */
-function picture(ctx: Ctx, art: Choice['art'], px: number): HTMLElement {
-  if (typeof art !== 'string') {
-    const url = ctx.world.thumb(art.type, art.level, px);
-    if (url) return h('img', { src: url, alt: '' });
-  }
-  return h('span', { class: 'placeholder' }, icon(typeof art === 'string' ? art : 'storage'));
-}
+const TITLES: Record<View, string> = { build: 'Build', improve: 'Improve', troops: 'Troops', plot: 'This ground' };
+const WALL = ['Stockade', 'Gate and flankers'] as const;
 
 const same = (a: Element, b: Element) => a.tagName === b.tagName && a.childNodes.length === b.childNodes.length
   && a.attributes.length === b.attributes.length && [...b.attributes].every((x) => a.getAttribute(x.name) === x.value);
@@ -39,17 +44,28 @@ function patch(a: Element, b: Element) {
   });
 }
 
-/** Tray of picture tiles along the bottom for one plot or the stockade. */
+/** Tray of picture tiles along the bottom: build, improve, troops, or one tapped plot. */
 export function createSheet(ctx: Ctx, modals: Modals): Sheet {
-  const el = h('section', { class: 'tray wood nails', 'aria-label': 'Building', hidden: true });
-  let target: string | null = null;
+  const el = h('section', { class: 'tray wood nails', hidden: true });
+  let view: View | null = null;
+  let ground = '';
   let picked = '';
   let history = false;
   let signature = '';
   let clock = 0;
-  let framed = 0;
+  /** tiles keep the order they opened with, so none moves away as the stores fill */
+  let order: string[] = [];
+  /** after something is started the camera stays on it until another tile is chosen */
+  let held: string | null = null;
+  let framed: { at: string | null; cover: number } = { at: null, cover: 0 };
+  let shownPick: string | null = null;
   let pressed: { x: number; y: number } | null = null;
   const closeBtn = btn(icon('close'), () => api.close(), { class: 'close medal', 'aria-label': 'Close' });
+  const title = h('h2', { class: 'traytag tag' });
+  const tiles = () => el.querySelector<HTMLElement>('.tiles');
+  const page = (dir: number) => { const t = tiles(); t?.scrollBy({ left: dir * (t.clientWidth - 90), behavior: 'smooth' }); };
+  const more = [-1, 1].map((dir) => btn(icon('go'), () => page(dir),
+    { class: `more medal ${dir < 0 ? 'back' : 'on'}`, 'aria-label': dir < 0 ? 'Earlier choices' : 'More choices', hidden: true }));
 
   el.addEventListener('pointerdown', (e) => { pressed = { x: e.clientX, y: e.clientY }; });
   el.addEventListener('pointerup', (e) => {
@@ -58,69 +74,173 @@ export function createSheet(ctx: Ctx, modals: Modals): Sheet {
   });
   el.addEventListener('pointercancel', () => { pressed = null; });
 
-  const act = (fn: () => boolean, fail: string) => {
-    if (fn()) { ctx.save(); picked = ''; } else ctx.toast(fail);
-    render(true);
-  };
+  // Pictures of the real models are rendered one a frame, so a full tray opens at once.
+  const pictures = new Map<string, string>();
+  const wanted = new Map<string, { type: BuildingType | 'stockade'; level: Level; px: number }>();
+  function picture(art: Choice['art']): HTMLElement {
+    if (typeof art === 'string') return h('span', { class: 'placeholder' }, icon(art));
+    const px = Math.round((window.innerHeight <= 700 ? 94 : 116) * Math.min(2, window.devicePixelRatio || 1));
+    const key = `${art.type}${art.level}:${px}`;
+    const url = pictures.get(key);
+    if (url) return h('img', { src: url, alt: '' });
+    if (url === undefined) wanted.set(key, { ...art, px });
+    return h('span', { class: 'placeholder' }, url === '' ? icon('storage') : null);
+  }
+  function drawOne() {
+    const next = wanted.entries().next().value;
+    if (!next) return;
+    const [key, { type, level, px }] = next;
+    wanted.delete(key);
+    pictures.set(key, ctx.world.thumb(type, level, px));
+    render();
+  }
 
-  function choices(): Choice[] {
+  let quietUntil = 0;
+  addEventListener('click', (e) => { if (performance.now() < quietUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
+  /** run an action; on success say so */
+  function act(fn: () => boolean, done: string, fail: string, at: string | null) {
+    if (fn()) {
+      ctx.save(); ctx.toast(done);
+      // work begun: back to the whole village to see it go up. A second tap must not press what the tray uncovers.
+      if (at && done.endsWith('started.')) { quietUntil = performance.now() + 500; api.close(); return; }
+      held = at;
+      order = [];
+    } else ctx.toast(fail);
+    render(true);
+  }
+  const started = () => { if (!ctx.prefs.villageGuideDone) { ctx.prefs.villageGuideDone = true; ctx.savePrefs(); } };
+  const short = (c: Cost) => shortfall(ctx.sim, ctx.s, c);
+
+  function buildAct(type: BuildingType, plot: string, ok: boolean, cost: Cost, why?: string): Act {
+    const name = ctx.sim.BUILDINGS[type].levels[1].name;
+    return {
+      verb: 'Build', label: `Build ${name}`, ok, why: short(cost) || why || '', style: 'brass',
+      run: () => act(() => { const done = ctx.sim.build(ctx.s, plot, type); if (done) started(); return done; }, `${name} started.`, 'That cannot be built here yet.', plot),
+    };
+  }
+  function fromBuild(t: BuildTile): Choice {
+    const flag = t.needed ? { text: 'Needed', red: true } : undefined;
+    if (t.key === 'stockade') {
+      const info = ctx.sim.stockadeInfo(ctx.s)!;
+      return {
+        key: 'stockade', name: 'Stockade', art: { type: 'stockade', level: 1 }, at: 'stockade', flag, history: '',
+        effect: 'Slows raiders and covers the rear line.', cost: info.cost, time: 25, poor: !info.ok,
+        acts: [{ verb: 'Build', label: 'Build Stockade', ok: info.ok, why: short(info.cost) || info.why || '', style: 'brass', run: () => act(() => { const done = ctx.sim.raiseStockade(ctx.s); if (done) started(); return done; }, 'Stockade started.', 'The stockade cannot be raised yet.', 'stockade') }],
+      };
+    }
+    const def = ctx.sim.BUILDINGS[t.key]; const lv = def.levels[1];
+    const base = { key: t.key, name: lv.name, art: { type: t.key, level: 1 as Level }, history: def.blurb, cost: t.cost, time: lv.buildSeconds, flag, at: t.plot };
+    if (!t.plot) {
+      return {
+        ...base, effect: 'No open ground. Pull something down.', cost: null, poor: true,
+        acts: [{ verb: 'Make room', label: 'Make room: see what stands', ok: true, why: '', style: 'iron', run: () => api.open('improve') }],
+      };
+    }
+    const o = ctx.sim.options(ctx.s, t.plot).find((x) => x.type === t.key)!;
+    return { ...base, effect: lv.effect, poor: !o.ok, acts: [buildAct(t.key, t.plot, o.ok, o.cost, o.why)] };
+  }
+
+  function fromImprove(t: ImproveTile): Choice {
     const { sim, s } = ctx;
-    const short = (c: Cost) => shortfall(sim, s, c);
-    if (target === 'stockade') {
+    const done = `${Math.floor(t.progress * 100)}%`;
+    if (t.type === 'stockade') {
+      const name = WALL[t.level - 1]!;
       const info = sim.stockadeInfo(s);
-      const { level, progress } = s.stockade;
-      const raising = level > 0 && progress < 1;
-      const names = ['Stockade', 'Gate and flankers'];
-      const next: 1 | 2 = info?.level ?? 2;
-      return [{
-        key: `wall${next}`, name: names[next - 1]!, art: 'cover',
-        effect: raising ? `Being raised, ${Math.floor(progress * 100)}% done.` : !info ? 'As strong as this age can make it.'
-          : next === 1 ? 'Slows raiders who get through, and covers the rear line. The muster needs it.' : 'Better cover, and less harm from a breach.',
-        history: '', cost: raising || !info ? null : info.cost, time: next === 1 ? 25 : 30, poor: !!info && !info.ok,
-        acts: raising || !info ? [] : [{ verb: 'Build', label: `Build ${names[next - 1]}`, ok: info.ok, why: short(info.cost) || info.why || '', style: 'brass', run: () => act(() => sim.raiseStockade(s), 'The stockade cannot be raised yet.') }],
-      }];
+      const base = { key: t.key, name, art: { type: 'stockade' as const, level: t.level }, at: 'stockade', history: '', time: 30 };
+      if (t.state === 'building') return { ...base, effect: `Being raised, ${done} done.`, cost: null, poor: false, acts: [], flag: { text: done, red: false } };
+      if (t.state === 'done') return { ...base, effect: 'As strong as this age can make it.', cost: null, poor: false, acts: [] };
+      return {
+        ...base, effect: 'Add a gate and flankers: better cover.', cost: t.cost, poor: !t.affordable,
+        acts: [{ verb: 'Upgrade', label: `Upgrade to ${WALL[1]}`, ok: info!.ok, why: short(info!.cost) || info!.why || '', style: 'brass', run: () => act(() => sim.raiseStockade(s), 'Gate and flankers started.', 'The stockade cannot be raised yet.', 'stockade') }],
+      };
     }
-    const plot = s.plots.find((p) => p.id === target)!;
-    const bd = plot.building;
-    if (!bd) {
-      return sim.options(s, plot.id)
-        .filter((o) => s.plots.filter((p) => p.building?.type === o.type).length < sim.BUILDINGS[o.type].max)
-        .map((o) => {
-          const def = sim.BUILDINGS[o.type]; const lv = def.levels[1];
-          return {
-            key: o.type, name: lv.name, art: { type: o.type, level: 1 }, effect: lv.effect, history: def.blurb, cost: o.cost, time: lv.buildSeconds, poor: !o.ok,
-            acts: [{ verb: 'Build', label: `Build ${lv.name}`, ok: o.ok, why: short(o.cost) || o.why || '', style: 'brass', run: () => act(() => sim.build(s, plot.id, o.type), 'That cannot be built here yet.') }],
-          } satisfies Choice;
-        });
-    }
-    const def = sim.BUILDINGS[bd.type];
-    const now = def.levels[bd.level];
-    const spent = RES.map((r) => [r, Math.floor(((def.levels[1].cost[r] ?? 0) + (bd.level === 2 ? def.levels[2].cost[r] ?? 0 : 0)) / (bd.damaged ? 4 : 2))] as const);
+    const type = t.type;
+    const def = sim.BUILDINGS[type];
+    const now = def.levels[t.level];
+    const spent = RES.map((r) => [r, Math.floor(((def.levels[1].cost[r] ?? 0) + (t.level === 2 ? def.levels[2].cost[r] ?? 0 : 0)) / (t.state === 'burned' ? 4 : 2))] as const);
     const refund = costText(Object.fromEntries(spent.filter(([, n]) => n)));
     const pull: Act = {
       verb: 'Pull down', label: `Pull down ${now.name}`, ok: true, why: '', style: 'iron',
-      run: () => modals.confirm(`Pull down the ${now.name.toLowerCase()}?`, `You get back ${refund}. The plot is freed.`, 'Pull down',
-        () => act(() => sim.pullDown(s, plot.id), bd.type === 'homestead' ? 'The village keeps at least one house.' : 'It cannot be pulled down.')),
+      run: () => modals.confirm(`Pull down the ${now.name.toLowerCase()}?`, `You get back ${refund}. The ground is freed.`, 'Pull down',
+        () => act(() => sim.pullDown(s, t.key), `${now.name} pulled down.`, type === 'homestead' ? 'The village keeps at least one house.' : 'It cannot be pulled down.', t.key)),
     };
-    const current: Choice = {
-      key: 'now', name: now.name, art: { type: bd.type, level: bd.level },
-      effect: bd.damaged ? 'Burned. It earns nothing until repaired.' : bd.progress < 1 ? `Being built, ${Math.floor(bd.progress * 100)}% done.` : now.effect,
-      history: def.blurb, cost: null, time: 0, poor: false, acts: [pull],
-    };
-    if (bd.damaged) {
-      const price = ctx.repairCost?.(bd.type, bd.level) ?? null;
-      const why = price ? short(price) : '';
-      current.cost = price;
-      current.acts = [{ verb: 'Repair', label: `Repair ${now.name}`, ok: !why, why, style: 'brass', run: () => act(() => sim.repair(s, plot.id), why || 'Not enough in store to repair it yet.') }, pull];
-      return [current];
+    const base = { key: t.key, name: now.name, art: { type, level: t.level }, history: def.blurb, at: t.key, time: 0, cost: null as Cost | null, poor: false };
+    if (t.state === 'burned') {
+      const why = t.cost ? short(t.cost) : '';
+      return {
+        ...base, effect: 'Burned. It earns nothing until repaired.', cost: t.cost, poor: !!why, flag: { text: 'Burned', red: true },
+        acts: [{ verb: 'Repair', label: `Repair ${now.name}`, ok: !why, why, style: 'brass', run: () => act(() => sim.repair(s, t.key), `${now.name} repaired.`, why || 'Not enough in store to repair it yet.', t.key) }, pull],
+      };
     }
-    const up = bd.progress < 1 ? null : sim.upgradeInfo(s, plot.id);
-    if (!up) return [current];
-    const next = def.levels[(bd.level + 1) as Level];
-    return [current, {
-      key: 'next', name: next.name, art: { type: bd.type, level: (bd.level + 1) as Level }, effect: next.effect, history: def.blurb, cost: up.cost, time: next.buildSeconds, poor: !up.ok,
-      acts: [{ verb: 'Upgrade', label: `Upgrade to ${next.name}`, ok: up.ok, why: short(up.cost) || up.why || '', style: 'brass', run: () => act(() => sim.upgrade(s, plot.id), 'It cannot be upgraded yet.') }],
-    }];
+    if (t.state === 'building') return { ...base, effect: `Being built, ${done} done.`, acts: [pull], flag: { text: done, red: false } };
+    if (t.state === 'done') return { ...base, effect: now.effect, acts: [pull] };
+    const next = def.levels[2];
+    const up = sim.upgradeInfo(s, t.key)!;
+    return {
+      ...base, effect: `Upgrade: ${next.effect.charAt(0).toLowerCase()}${next.effect.slice(1)}`, cost: up.cost, time: next.buildSeconds, poor: !up.ok,
+      acts: [{ verb: 'Upgrade', label: `Upgrade to ${next.name}`, ok: up.ok, why: short(up.cost) || up.why || '', style: 'brass', run: () => act(() => sim.upgrade(s, t.key), `${next.name} started.`, 'It cannot be upgraded yet.', t.key) }, pull],
+    };
+  }
+
+  /** what would make a company better, each leading to the tile that does it */
+  function betterment(type: 'smithy' | 'muster', gain: string): Jump {
+    // the muster ground is "Drill" on a key this narrow
+    const titled = (name: string) => (type === 'muster' ? 'Drill' : name);
+    const { sim, s } = ctx;
+    const plot = s.plots.find((p) => p.building?.type === type);
+    const def = sim.BUILDINGS[type];
+    const b = plot?.building;
+    if (!plot || !b) return { title: titled(def.name), note: gain, label: `Build ${def.name}: ${gain}`, to: { open: 'build', key: type } };
+    const to: Target = { open: 'improve', key: plot.id };
+    if (b.damaged) return { title: titled(def.levels[b.level].name), note: 'repair it', label: `Repair ${def.levels[b.level].name}`, to };
+    if (b.progress < 1) return { title: titled(def.levels[b.level].name), note: `${Math.floor(b.progress * 100)}% done`, label: `${def.levels[b.level].name}, being built`, to };
+    if (b.level === 2) return { title: titled(def.levels[2].name), note: 'done', label: `${def.levels[2].name}, done`, to: null };
+    return { title: titled(def.levels[2].name), note: gain, label: `Improve to ${def.levels[2].name}: ${gain}`, to };
+  }
+  function companies(): Choice[] {
+    const { sim, s } = ctx;
+    const list: Choice[] = s.companies.map((c) => {
+      const plot = s.plots[s.flags[`home_${c.id}`] ?? -1];
+      const b = plot?.building;
+      const men = companyMen(s, c.id);
+      const bigger = men + (b?.level === 1 ? 5 : 0);
+      const home: Jump = !plot || !b ? { title: 'House', note: 'none', label: 'No house', to: null }
+        : b.damaged ? { title: 'House', note: 'repair it', label: 'Repair its house', to: { open: 'improve', key: plot.id } }
+        : b.progress < 1 ? { title: 'House', note: `${Math.floor(b.progress * 100)}% done`, label: 'Its house, being enlarged', to: { open: 'improve', key: plot.id } }
+        : b.level === 2 ? { title: 'Framed house', note: 'done', label: 'Framed house, done', to: null }
+        : { title: 'Bigger house', note: `${bigger} men`, label: `Bigger house: ${bigger} men`, to: { open: 'improve', key: plot.id } };
+      return {
+        key: c.id, name: shortName(c.name), short: `${c.captain.split(' ').pop()}'s men`, art: { type: 'homestead', level: b?.level ?? 1 }, at: plot?.id ?? null, history: '',
+        effect: `Captain ${c.captain}. ${men} men.`, cost: null, time: 0, poor: false, acts: [],
+        flag: { text: `${men} men`, red: false },
+        jumps: [home, betterment('smithy', 'truer aim'), betterment('muster', 'steadier')],
+      };
+    });
+    const homes = s.plots.filter((p) => p.building?.type === 'homestead');
+    if (list.length < 3) {
+      const rising = homes.find((p) => !s.companies.some((c) => s.plots[s.flags[`home_${c.id}`] ?? -1] === p));
+      const spot = buildTiles(sim, s).find((t) => t.key === 'homestead');
+      list.push({
+        key: 'next', name: 'New company', art: 'men', at: rising?.id ?? spot?.plot ?? null, history: '', cost: null, time: 0, poor: false,
+        effect: rising ? 'A homestead is going up. Its company forms when the roof is on.' : 'Build another homestead. Each one musters a company.',
+        flag: ctx.s.phase !== 'won' && homes.length < 2 ? { text: 'Needed', red: true } : undefined,
+        acts: [rising
+          ? { verb: 'See it', label: 'See the new homestead', ok: true, why: '', style: 'iron', run: () => api.open('improve', rising.id) }
+          : { verb: 'Build', label: 'Build another homestead', ok: true, why: '', style: 'brass', run: () => api.open('build', 'homestead') }],
+      });
+    }
+    return list;
+  }
+
+  function choices(): Choice[] {
+    const { sim, s } = ctx;
+    if (view === 'build') return buildTiles(sim, s).map(fromBuild);
+    if (view === 'improve') return improveTiles(sim, s, ctx.repairCost).map(fromImprove);
+    if (view === 'troops') return companies();
+    if (s.plots.find((p) => p.id === ground)!.building) return improveTiles(sim, s, ctx.repairCost).filter((t) => t.key === ground).map(fromImprove);
+    return sim.options(s, ground)
+      .filter((o) => s.plots.filter((p) => p.building?.type === o.type).length < sim.BUILDINGS[o.type].max)
+      .map((o) => ({ ...fromBuild({ key: o.type, plot: ground, cost: o.cost, affordable: o.ok, needed: false }), at: ground }));
   }
 
   function costs(c: Choice): HTMLElement | null {
@@ -137,65 +257,109 @@ export function createSheet(ctx: Ctx, modals: Modals): Sheet {
       lack.length ? h('span', { class: 'wait' }, wait) : c.time ? h('span', { class: 'wait' }, `takes ${duration(c.time)}`) : null);
   }
 
-  function render(force = false) {
-    if (!target) return;
-    const list = choices();
-    if (!list.some((c) => c.key === picked)) picked = (list.find((c) => c.key === 'next') ?? list[0])?.key ?? '';
-    const c = list.find((x) => x.key === picked);
-    const sig = JSON.stringify([target, picked, history, list.map((x) => [x.key, x.effect, x.poor, x.acts.map((a) => [a.ok, a.why])]), c && costs(c)?.textContent]);
-    if (!force && sig === signature) return;
-    signature = sig;
-    const scroll = el.querySelector('.tiles')?.scrollLeft ?? 0;
-    const tiles = h('div', { class: 'tiles', role: 'group', 'aria-label': 'Choose' }, ...list.map((x) =>
-      btn([picture(ctx, x.art, Math.round((window.innerHeight <= 700 ? 94 : 120) * Math.min(2, window.devicePixelRatio || 1))), h('span', { class: 'name' }, x.name)], () => { picked = x.key; history = false; render(true); },
-        { class: `tile${x.poor ? ' poor' : ''}`, 'aria-pressed': String(x.key === picked), 'aria-label': x.name, 'data-choice': x.key })));
-    const detail = c
-      ? h('div', { class: 'detail linen' },
-        h('div', { class: 'head' }, h('h3', {}, c.name),
-          c.history ? btn(icon('info'), () => { history = !history; render(true); }, { 'aria-label': 'History', 'aria-pressed': String(history) }) : null),
-        h('p', { class: `effect${history ? ' history' : ''}` }, history ? c.history : c.effect),
-        costs(c),
-        h('div', { class: 'acts' }, ...c.acts.map((a) => btn(a.verb, () => (a.ok ? a.run() : ctx.toast(a.why || 'Not possible yet.')),
-          { class: `key ${a.style}`, 'aria-disabled': a.ok ? 'false' : 'true', 'aria-label': a.label }))))
-      : h('div', { class: 'detail linen' }, h('p', { class: 'effect' }, 'Everything for this ground is already built.'));
-    const [oldTiles, , oldDetail] = el.children;
-    // an action or a choice rebuilds; the clock only patches
-    if (force || !oldTiles || !oldDetail) {
-      el.replaceChildren(tiles, closeBtn, detail);
-      tiles.scrollLeft = scroll;
-    } else {
-      patch(oldTiles, tiles);
-      patch(oldDetail, detail);
-    }
+  function detailOf(c: Choice | undefined): HTMLElement {
+    if (!c) return h('div', { class: 'detail linen' }, h('p', { class: 'effect' }, view === 'build' ? 'Everything is built.' : 'Nothing more to do here.'));
+    const info = c.history ? btn(icon('info'), () => { history = !history; render(true); }, { 'aria-label': 'History', 'aria-pressed': String(history) }) : null;
+    // history takes the whole card: it is read, not acted on
+    if (history) return h('div', { class: 'detail linen plain' }, h('div', { class: 'head' }, h('h3', {}, c.name), info), h('p', { class: 'effect history' }, c.history));
+    return h('div', { class: `detail linen${c.jumps ? ' troop' : ''}${c.acts.length ? '' : ' plain'}` },
+      h('div', { class: 'head' }, h('h3', {}, c.name), info),
+      h('p', { class: 'effect' }, c.effect),
+      costs(c),
+      c.jumps ? h('div', { class: 'jumps' }, ...c.jumps.map((j) => {
+        const inside = [h('strong', {}, j.title), h('span', {}, j.note)];
+        const to = j.to;
+        return to && to.open !== 'muster'
+          ? btn(inside, () => api.open(to.open, to.key), { class: 'jump wood', 'aria-label': j.label })
+          : h('p', { class: 'jump had', 'aria-label': j.label }, ...inside);
+      })) : null,
+      c.acts.length ? h('div', { class: 'acts' }, ...c.acts.map((a) => btn(a.verb, () => (a.ok ? a.run() : ctx.toast(a.why || 'Not possible yet.')),
+        { class: `key ${a.style}`, 'aria-disabled': a.ok ? 'false' : 'true', 'aria-label': a.label }))) : null);
   }
 
-  /** the world frames the plot above the tray; only plots can be framed */
-  function frame() {
-    if (!target || target === 'stockade') return;
+  function render(force = false) {
+    if (!view) return;
+    const list = choices();
+    if (!order.length) order = list.map((c) => c.key);
+    const at = (k: string) => { const i = order.indexOf(k); return i < 0 ? order.length : i; };
+    list.sort((a, b) => at(a.key) - at(b.key));
+    if (!list.some((c) => c.key === picked)) picked = list[0]?.key ?? '';
+    const c = list.find((x) => x.key === picked);
+    const sig = JSON.stringify([view, ground, picked, history, list.map((x) => [x.key, x.effect, x.poor, x.flag, x.at, typeof x.art === 'string' || x.art.level, x.acts.map((a) => [a.ok, a.why]), x.jumps?.map((j) => [j.title, j.note])]), c && costs(c)?.textContent, wanted.size]);
+    if (!force && sig === signature) return;
+    signature = sig;
+    const scroll = tiles()?.scrollLeft ?? 0;
+    const row = h('div', { class: 'tiles', role: 'group', 'aria-label': 'Choose' }, ...list.map((x) =>
+      btn([picture(x.art), h('span', { class: 'name' }, x.short ?? x.name), x.flag ? h('span', { class: `flag${x.flag.red ? ' red' : ''}` }, x.flag.text) : null],
+        () => { picked = x.key; held = null; history = false; render(true); },
+        { class: `tile${x.poor ? ' poor' : ''}`, 'aria-pressed': String(x.key === picked), 'aria-label': x.flag ? `${x.name}, ${x.flag.text}` : x.name, 'data-choice': x.key })));
+    const detail = detailOf(c);
+    const oldRow = tiles();
+    const oldDetail = el.querySelector('.detail');
+    const keys = (r: Element) => [...r.children].map((x) => x.getAttribute('data-choice')).join();
+    // an action or a choice rebuilds; the clock only patches
+    if (force || !oldRow || !oldDetail || keys(oldRow) !== keys(row)) {
+      el.replaceChildren(title, h('div', { class: 'rowwrap' }, row, ...more), closeBtn, detail);
+      row.scrollLeft = scroll;
+    } else {
+      patch(oldRow, row);
+      patch(oldDetail, detail);
+    }
+    // a tile that something else led to is brought into sight
+    if (picked !== shownPick) {
+      shownPick = picked;
+      const t = tiles()!;
+      const tile = t.querySelector<HTMLElement>(`[data-choice="${picked}"]`);
+      if (tile) {
+        const box = t.getBoundingClientRect(), r = tile.getBoundingClientRect();
+        if (r.left < box.left || r.right > box.right) t.scrollLeft += r.left - box.left - (box.width - r.width) / 2;
+      }
+    }
+    frame(held ?? c?.at ?? null);
+  }
+
+  /** the world frames the chosen ground above the tray */
+  function frame(at: string | null) {
     const cover = el.offsetHeight;
-    if (Math.abs(cover - framed) > 12) { framed = cover; ctx.world.focus(target, cover); }
+    el.dataset.target = at ?? '';
+    if (at === framed.at && Math.abs(cover - framed.cover) <= 12) return;
+    framed = { at, cover };
+    ctx.world.focus(at, cover);
+    if (at === 'stockade') ctx.world.select(at);
+  }
+
+  function arrows() {
+    const t = tiles();
+    if (!t) return;
+    more[0]!.hidden = t.scrollLeft < 8;
+    more[1]!.hidden = t.scrollLeft + t.clientWidth > t.scrollWidth - 8;
   }
 
   const api: Sheet = {
     el,
-    open(t) {
-      target = t; picked = ''; history = false; el.hidden = false; el.dataset.target = t;
+    open(v, pick = '', plot = '') {
+      view = v; ground = plot; picked = pick; history = false; held = null; order = []; shownPick = null;
+      framed = { at: null, cover: 0 }; signature = '';
+      el.hidden = false; el.dataset.view = v;
+      title.textContent = v === 'plot' ? (ctx.s.plots.find((p) => p.id === plot)?.building ? TITLES.plot : 'Empty ground') : TITLES[v];
+      el.setAttribute('aria-label', title.textContent);
       el.parentElement?.classList.add('tray-open');
-      framed = 0;
+      el.replaceChildren();
       render(true);
-      if (t === 'stockade') { ctx.world.focus(null); ctx.world.select(t); } else frame();
+      arrows();
     },
     close() {
-      if (!target) return;
-      target = null; el.hidden = true; pressed = null;
+      if (!view) return;
+      view = null; el.hidden = true; pressed = null; wanted.clear();
       el.parentElement?.classList.remove('tray-open');
       ctx.world.focus(null); ctx.world.select(null);
     },
     update(dt) {
-      if (!target) return;
+      if (!view) return;
       clock += dt;
+      drawOne();
+      arrows();
       if (clock > 0.25 && !pressed) { clock = 0; render(); }
-      frame();
     },
   };
   return api;

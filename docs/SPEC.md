@@ -38,7 +38,7 @@ The skill is patience: hold, volley at close range, charge what wavers, fall bac
 A company at 0 resolve breaks, runs behind the stockade and is out for the battle; nobody is ever deleted, men return.
 Bands that get through burn a building. The raid ends when raidWill hits 0. Loss = all companies broken or 3 buildings burned: damage stays, play goes on, a new muster can be called a season later (raid the same size or smaller).
 Pause is always available and orders can be given while paused.
-Balance targets (bot-tested, average town): no orders at all wins under 25%; sensible orders 65 to 85%; excellent timing over 90%.
+Balance targets (bot-tested, average town): no orders at all wins under 25%; sensible orders 65 to 85%; excellent timing over 90%. A beginner who builds only what the goals ask for, musters when told, and follows the battle hints wins at least 85%.
 
 ## End
 Victory card: what was built, companies and captains by name, what each choice led to, then "1765: the port" as next age, honestly marked not built yet. Offer keep building or start over.
@@ -56,14 +56,22 @@ World
 - Buildings 1.35x larger with real construction: rafters, window reveals, door frames, sagging ridge, chimney caps, moss, wood piles. Yards full of the work done there.
 - People with human proportions and clothing silhouettes, doing jobs: sawing, hauling, hoeing, mending nets.
 - Low golden sun, soft shadow, cool sky fill, gentle distance haze, light colour grade.
-- Camera closer and lower with a long lens. Village view shows about half the plots; panning is part of play. Tapping a plot frames it.
+- Camera closer and lower with a long lens. Nothing the player needs may be found only by moving the camera: the game frames the ground it is talking about. Panning and pinching are there for looking, never for playing.
 - Budget: under 160 draw calls, under 450k triangles including shadows, texture memory under 60 MB, 30 fps floor on recent iPhones, with an automatic quality step-down.
 
 Interface
-- The world owns the screen: at least 85% visible in village view, 75% in battle. No full-width slabs.
+- The world owns the screen: the interface covers at most 20% of the village view and 25% of battle. No full-width slabs.
 - Objects, not cards: carved dark walnut, wrought iron and worn brass, drawn with layered CSS/SVG textures, lit from the same side as the world. Illustrated icons (sheaf, squared log, silver dollar), not line icons.
-- Village: slim resource plaque at top (icon + number; tap for rates), small date medallion with a season ring that fills, speed as one button that cycles, the goal as a small ribbon that folds away.
-- Building: a tray along the bottom, at most 38% high, of picture tiles rendered from the real 3D models. Tap a tile for its one-line effect, cost in icons and one Build button. History line behind a small "i".
+- Nothing may need hunting or dragging. The whole village is played by tapping what is on screen.
+- Village: slim resource plaque at top (icon + number; tap for rates), date medallion with a season ring that fills, speed as one button under it that cycles, and the goal ribbon.
+- Command bar along the foot, within the bottom 112 px: four round medallions with name tags, like the battle orders, at least 56 px. **Build**, **Improve**, **Troops**, **Muster**. Build and Improve carry a small brass count of what can be afforded now; Muster glows when ready. On the first launch Build has a pulsing ring.
+- Goal ribbon: never folds away. It says the next thing to do in plain words, with the cost still missing ("Build the stockade. 12 more timber."). Tapping it opens the right tray with the right tile picked, or the muster when all is ready.
+- Tray: along the bottom, at most 38% high, one row of picture tiles rendered from the real 3D models (the stockade is drawn), with arrow keys to reach tiles beyond the edge. Tap a tile for its one-line effect, cost in icons, wait and one button. History line behind a small "i".
+  - Build: every building still to be had, plus the stockade. What the muster needs comes first with a red "Needed" flag, then what can be paid for. The game picks the free ground and the camera frames it. With no ground of that kind the tile is greyed: "No open ground. Pull something down." Once work starts the tray closes and the whole village shows it going up.
+  - Improve: everything standing. Burned first (Repair), then improvements that can be paid for, other improvements, work in hand with its progress, and the finished. Upgrade, Repair, Pull down.
+  - Troops: one tile per company with captain and men, and up to three keys for what makes it better (its house, the smithy, the muster ground), each leading to its Build or Improve tile; plus a tile for the next company while there is room for one.
+  - Tapping a plot or building in the world still opens the tray for that ground.
+- Muster list: each unfinished need has a key that leads to the tile that meets it.
 - Battle: each company has a small standard floating above it on the field (men, resolve, loaded). Tapping it brings up four round order medallions in the thumb zone. Range is shown on the field as an arc that warms as the enemy closes, plus one word. The raid's will is a slim bar.
 - Title: a composed low shot of the bay at golden hour, engraved lettering, no dark gradient bands.
 - Kept rules: portrait, safe areas, 44 px targets, 16 px body text (14 px allowed for small numerals labels), 4.5:1 contrast, Libre Caslon, plain short words, offline, no external requests, no emoji.

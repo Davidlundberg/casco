@@ -134,7 +134,7 @@ export interface World {
   update(dt: number): void; // renders
   resize(): void;
   /** picture of a building for the tray, rendered from the real model; cached PNG data URL, transparent background */
-  thumb(type: BuildingType, level: Level, sizePx: number): string;
+  thumb(type: BuildingType | 'stockade', level: Level, sizePx: number): string;
   /** frame a plot above a tray covering the bottom `coverPx` css pixels; null returns to the free camera */
   focus(plotId: string | null, coverPx?: number): void;
   stats(): { calls: number; triangles: number };

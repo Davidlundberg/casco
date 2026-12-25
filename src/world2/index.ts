@@ -10,7 +10,7 @@ import { waterMesh, waterTime, sunPath } from './water';
 import { lightScene, makeRenderer, SUN_DIR } from './light';
 import { season, shrink, surfaceArrays, surfaceMaterial, foliageMaterial } from './mat';
 import { bushGeometry, fernGeometry, cropGeometry, instanced, makeSpecies, treeAtlas, Woods, type Plant as TreePlant, type Species } from './trees';
-import { BOUNDS, LANES, buildStockade, buildStumps, distLine, farLand, fieldOf, groundPlan, plantWoods, ringPoint, shore } from './land';
+import { BOUNDS, LANES, buildStockade, buildStumps, wallSample, distLine, farLand, fieldOf, groundPlan, plantWoods, ringAngle, ringPoint, shore } from './land';
 import { build, buildEmpty, buildStretch, type Made } from './yards';
 import { makeFlag, makeFolk, makeGulls, makeRing, makeSloop, makeSmoke } from './life';
 import { Rig } from './camera';
@@ -25,6 +25,8 @@ interface PlotView { key: string; mesh: THREE.Mesh; crops: THREE.InstancedMesh[]
 export interface WorldDebug {
   ready: boolean; loadMs: number; longestStepMs: number; textureMB: number; quality: number; frameMs: number;
   peakCalls: number; peakTriangles: number; steps: number[]; firstFrameMs: number;
+  /** for tests: where a spot in the world is on screen */
+  probe?: (x: number, y: number, z: number) => { x: number; y: number };
 }
 
 export const createWorld: CreateWorld = (canvas) => {
@@ -299,7 +301,7 @@ export const createWorld: CreateWorld = (canvas) => {
       if (v.type === 'wharf' && !v.key.startsWith('wharf:1:0') && v.key.split(':')[2] === '5') wharfX = p.x;
     }
     smoke.set(smokes); dark.set(fires);
-    folk.set([...doors, [ROAD[4][0] + 1.5, ROAD[4][1] + 3], [ROAD[5][0], ROAD[5][1]], [ROAD[6][0] - 1, ROAD[6][1] + 4], [ROAD[7][0], ROAD[7][1]], [ROAD[8][0] - 6, ROAD[8][1] - 9], [6, 4], [-7, 10]]);
+    folk.set([...doors, [ROAD[4][0] + 1.5, ROAD[4][1] + 3], [ROAD[5][0], ROAD[5][1]], [ROAD[6][0] - 1, ROAD[6][1] + 4], [ROAD[7][0], ROAD[7][1]], [ROAD[8][0] - 3, ROAD[8][1] - 4.5], [2.2, 2.2], [-2.2, 9.6]]);
     flag.mesh.visible = !!flagAt;
     if (flagAt) flag.mesh.position.copy(flagAt);
     sloop.mesh.visible = wharfX !== null;
@@ -384,23 +386,53 @@ export const createWorld: CreateWorld = (canvas) => {
       (['wall', 'road', 'woods'] as const).forEach((l, i) => { const d = distLine(g.x, g.z, LANES[i]); if (d < best) { best = d; lane = l; } });
       return lane ? { kind: 'lane', id: lane } : null;
     }
-    let near: string | null = null, nd = 1e9;
+    let near: string | null = null, nd = 1e9, low = false, tall = false;
     for (const [id, v] of plots) {
       const hit = ray.intersectObject(v.mesh, false)[0];
-      if (hit && hit.distance < nd) { nd = hit.distance; near = id; }
+      if (hit && hit.distance < nd) { nd = hit.distance; near = id; low = hit.point.y < 1.2; tall = hit.point.y > 1.2 && hit.point.y < 4; }
     }
+    const wall = ray.intersectObject(stockade, true)[0];
+    const STOCK: Hit = { kind: 'stockade', id: 'stockade' };
+    if (wall && wall.distance < nd) return STOCK;
+    // how far the tap is from the line on the ground (logs stand up, so look a little above it too)
+    let off = 1e9;
+    for (const y of [0, 0.6]) {
+      if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), g)) continue;
+      const [x, z] = ringPoint(ringAngle(g.x, g.z));
+      off = Math.min(off, Math.hypot(g.x - x, g.z - z));
+    }
+    const lot = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), g) ? plotAt(g.x, g.z) : null;
+    // the middle of a yard is that plot's, unless the walls or roof of another house fill the spot (a ridge tip does not count)
+    if (lot && lot.d < 1.3 && (!tall || near === lot.p.id)) return { kind: 'plot', id: lot.p.id };
+    // a yard fence or a woodpile standing against the line does not take the tap from it
+    if (off < 0.7 && (!near || low)) return STOCK;
+    // between the rafters and the chimney of a house is still that house, not the one seen past it
+    const roofed = underRoof(nd);
+    if (roofed) return { kind: 'plot', id: roofed };
     if (near) return { kind: 'plot', id: near };
-    if (onGround) {
-      let best = 4.6;
-      for (const p of PLOTS) { const d = Math.hypot(g.x - p.x, g.z - p.z); if (d < best) { best = d; near = p.id; } }
-      if (near) return { kind: 'plot', id: near };
+    if (lot && lot.inYard) return { kind: 'plot', id: lot.p.id };
+    if (off < 1.2) return STOCK;
+    return lot && lot.d < 4.4 ? { kind: 'plot', id: lot.p.id } : null;
+  }
+  /** the built plot whose airspace the tap goes through, the nearest first */
+  function underRoof(nearer: number) {
+    const box = new THREE.Box3(), hit = new THREE.Vector3();
+    let best = nearer, id: string | null = null;
+    for (const p of PLOTS) {
+      const v = plots.get(p.id);
+      if (!v?.type || v.made.height < 2) continue;
+      box.min.set(p.x - 1.5, 1, p.z - 1.5); box.max.set(p.x + 1.5, Math.min(5.5, v.made.height + 0.6), p.z + 0.5);
+      const d = ray.ray.intersectBox(box, hit) ? hit.distanceTo(ray.ray.origin) : 1e9;
+      if (d < best) { best = d; id = p.id; }
     }
-    if (ray.intersectObject(stockade, true).length) return { kind: 'stockade', id: 'stockade' };
-    if (onGround) {
-      const a = Math.atan2((g.z - STOCKADE.cz) / STOCKADE.rz, (g.x - STOCKADE.cx) / STOCKADE.rx), [x, z] = ringPoint(a);
-      if (Math.hypot(g.x - x, g.z - z) < 1.6) return { kind: 'stockade', id: 'stockade' };
-    }
-    return null;
+    return id;
+  }
+  /** the nearest plot to a spot on the ground, and whether the spot is inside its yard */
+  function plotAt(x: number, z: number) {
+    let p = PLOTS[0], d = 1e9;
+    for (const q of PLOTS) { const e = Math.hypot(x - q.x, z - q.z); if (e < d) { d = e; p = q; } }
+    const c = Math.cos(p.rot), s = Math.sin(p.rot), dx = x - p.x, dz = z - p.z;
+    return { p, d, inYard: Math.abs(dx * c - dz * s) < 2.7 && Math.abs(dx * s + dz * c) < 2.1 };
   }
 
   // ------------------------------------------------------------ frame
@@ -533,12 +565,12 @@ export const createWorld: CreateWorld = (canvas) => {
 
   // ------------------------------------------------------------ thumbnails
   const thumbs = new Map<string, string>();
-  function thumb(type: BuildingType, level: Level, sizePx: number): string {
+  function thumb(type: BuildingType | 'stockade', level: Level, sizePx: number): string {
     const key = `${type}${level}:${sizePx}`;
     const got = thumbs.get(key);
     if (got) return got;
     finishLoading();
-    const made = build({ type, level, stage: 5, damaged: false, portrait: true });
+    const made = type === 'stockade' ? wallSample(level) : build({ type, level, stage: 5, damaged: false, portrait: true });
     const s = new THREE.Scene();
     s.environment = scene.environment;
     s.environmentIntensity = 1.05;
@@ -651,7 +683,7 @@ export const createWorld: CreateWorld = (canvas) => {
       if (!id) return;
       const p = PLOTS.find((q) => q.id === id);
       if (p) { ring.position.set(p.x, 0.12, p.z); ring.userData.r = 4.3; ring.visible = true; }
-      else if (id === 'stockade') { const [x, z] = ringPoint(STOCKADE.gate); ring.position.set(x, 0.15, z); ring.userData.r = 2.8; ring.visible = true; }
+      else if (id === 'stockade') return; // the staked line or the wall shows itself
       else soldiers?.select(id);
     },
     onTap(cb) { tapCb = cb; },
@@ -670,11 +702,13 @@ export const createWorld: CreateWorld = (canvas) => {
     thumb,
     focus(plotId, coverPx = 0) {
       const p = plotId ? PLOTS.find((q) => q.id === plotId) : null;
-      rig.focusOn(p ? { x: p.x, y: 0, z: p.z, r: 4.6, h: clamp((plots.get(p.id)?.made.height ?? 3) / 8, 0, 1) * 8, cover: coverPx } : null);
-      api.select(p ? p.id : null);
+      if (plotId === 'stockade') rig.frameWall(coverPx);
+      else rig.focusOn(p ? { x: p.x, y: 0, z: p.z, r: 4.6, h: clamp((plots.get(p.id)?.made.height ?? 3) / 8, 0, 1) * 8, cover: coverPx } : null);
+      api.select(p ? p.id : plotId === 'stockade' ? plotId : null);
     },
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
   };
+  debug.probe = (x, y, z) => { P.set(x, y, z).project(rig.camera); return { x: (P.x * 0.5 + 0.5) * w, y: (-P.y * 0.5 + 0.5) * hgt }; };
   Object.assign(api, { debug });
   return api;
 };

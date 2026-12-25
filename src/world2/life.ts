@@ -115,7 +115,7 @@ export function makeSloop(mat: THREE.Material) {
   let t = 0, bx = 0, bz = 0;
   return {
     mesh,
-    moor(x: number) { bx = x; bz = Math.max(shore(x), 32) + 5.5; },
+    moor(x: number) { bx = x; bz = Math.max(shore(x), 26) + 5; },
     update(dt: number) {
       t += dt;
       mesh.position.set(bx + Math.sin(t * 0.13) * 0.5, -0.32 + Math.sin(t * 0.9) * 0.05, bz);
@@ -130,7 +130,7 @@ export function makeGulls() {
   const mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xe4ded0, side: THREE.DoubleSide }), 7);
   mesh.frustumCulled = false;
   const r = rng(5);
-  const birds = Array.from({ length: 7 }, () => ({ cx: -16 + r() * 24, cz: 38 + r() * 10, rad: 2 + r() * 5, h: 2.5 + r() * 2.5, sp: 0.2 + r() * 0.25, ph: r() * 6 }));
+  const birds = Array.from({ length: 7 }, () => ({ cx: -16 + r() * 24, cz: 32 + r() * 10, rad: 2 + r() * 5, h: 2.5 + r() * 2.5, sp: 0.2 + r() * 0.25, ph: r() * 6 }));
   let t = 0;
   return {
     mesh,

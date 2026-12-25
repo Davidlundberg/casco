@@ -43,7 +43,7 @@ export function groundPlan(): Ground {
     return [[fx, fz], [lerp(fx, bx, 0.5) + (bz - fz) * 0.1, lerp(fz, bz, 0.5) - (bx - fx) * 0.1], [bx, bz]] as [number, number][];
   });
   return {
-    bounds: BOUNDS, road: [...ROAD, [-2.4, 34]], path: [[-2, 29], [4, 29], [9, 28]], paths, stream: STREAM, shore,
+    bounds: BOUNDS, road: [...ROAD, [-0.3, 29]], path: [[-2.5, 24.2], [3, 24.8], [8.5, 24.4]], paths, stream: STREAM, shore,
     yards: [], soil: [], contact: [],
     solid: PLOTS.map((p) => ({ x: p.x, z: p.z - 0.6, w: 5.4, d: 4.0, rot: p.rot })),
   };
@@ -74,24 +74,57 @@ export function fieldOf(cfg: Ground, tex: Textures): Field {
 
 // ---------------------------------------------------------------- palisade
 const gap = (a: number, c: number, w: number) => Math.abs(Math.atan2(Math.sin(a - c), Math.cos(a - c))) < w;
-export function ringPoint(a: number): [number, number] {
-  let x = STOCKADE.cx + Math.cos(a) * STOCKADE.rx;
-  const z = STOCKADE.cz + Math.sin(a) * STOCKADE.rz;
-  // draw in where it would run through the saw mill's yard
-  const s = PLOTS.find((p) => p.kind === 'stream');
-  if (s && x > 6) x -= 3.4 * Math.max(0, 1 - ((z - s.z) / 8) ** 2);
-  return [x, z];
+/** how far the line's east side is drawn in at height z, to pass between the saw mill and the stream */
+const millDent = (z: number) => STOCKADE.mill * Math.max(0, 1 - ((z - PLOTS.find((p) => p.kind === 'stream')!.z) / 7) ** 2);
+/** 1 on the stockade line, less inside it, more outside: the one shape everything uses */
+export const ringNorm = (x: number, z: number) => {
+  const { cx, cz, rx, rz, n } = STOCKADE;
+  const wide = x > cx ? rx - millDent(z) : rx;
+  return (Math.abs((x - cx) / wide) ** n + Math.abs((z - cz) / rz) ** n) ** (1 / n);
+};
+/** the point of the line seen at compass angle a from its middle, or `k` times as far out */
+export function ringPoint(a: number, k = 1): [number, number] {
+  const { cx, cz, rx, rz, n } = STOCKADE, c = Math.cos(a), s = Math.sin(a);
+  const d = k / (Math.abs(c / rx) ** n + Math.abs(s / rz) ** n) ** (1 / n);
+  const z = cz + s * d, x = cx + c * d;
+  return [c > 0 ? cx + (x - cx) * (1 - millDent(z) / rx) : x, z];
 }
+export const ringAngle = (x: number, z: number) => Math.atan2(z - STOCKADE.cz, x - STOCKADE.cx);
 const NORTH = STOCKADE.gate, SOUTH = Math.PI * 0.515;
 
 export function buildStockade(level: number, progress: number, y: (x: number, z: number) => number): THREE.BufferGeometry[] {
-  if (level <= 0 && progress >= 1) return [];
   const quads = [new Builder(TILES), new Builder(TILES), new Builder(TILES), new Builder(TILES)];
   const r = rng(61);
   const V = (x: number, yy: number, z: number) => new THREE.Vector3(x, yy, z);
   const H = [0, 1.45, 2.1];
   const under = progress < 1 ? level - 1 : level;
-  const N = 250;
+  const N = 300;
+  const reached = (a: number) => level > 0 && Math.abs(Math.atan2(Math.sin(a - NORTH), Math.cos(a - NORTH))) / Math.PI <= progress;
+  if (under <= 0) { // where no wall stands yet: heavy stakes, a doubled cord and logs laid out ready along the line
+    const M = 60;
+    for (let i = 0; i < M; i++) {
+      const a = (i / M) * Math.PI * 2, a1 = ((i + 1) / M) * Math.PI * 2, q = quads[(a / (Math.PI / 2)) | 0];
+      if (gap(a, NORTH, 0.13) || gap(a, SOUTH, 0.12) || reached(a)) continue;
+      const [x, z] = ringPoint(a), [nx, nz] = ringPoint(a1), gy = y(x, z), ny = y(nx, nz);
+      q.box('planks', 0.19, 1.25, 0.19, { x, y: gy + 0.56, z, color: [1.45, 1.2, 0.9], occlude: false });
+      if (i % 4 === 0) q.add('cloth', new THREE.CircleGeometry(0.32, 3), { x: x + 0.27, y: gy + 1.12, z, color: 0xa82c1c });
+      if (gap(a1, NORTH, 0.13) || gap(a1, SOUTH, 0.12)) continue;
+      for (const f of [0.55, 1.0]) q.beam('paint', V(x, gy + f, z), V(nx, ny + f, nz), 0.028, 0.028, 3, [0.86, 0.8, 0.62]);
+      // sharpened logs hauled to where they will stand
+      if (i % 5 === 2) for (const k of [0.958, 0.93]) {
+        const p = ringPoint(a - 0.02, k), e = ringPoint(a1 + 0.02, k);
+        q.add('bark', tube([V(p[0], y(...p) + 0.13, p[1]), V(e[0], y(...e) + 0.13, e[1])], [0.14, 0.12], 6, 1.0), { color: [0.75, 0.62, 0.46] });
+      }
+    }
+  }
+  if (level <= 0) { // the two gates are marked by tall posts
+    for (const [c, w] of [[NORTH, 0.135], [SOUTH, 0.125]] as const) for (const s of [-1, 1]) {
+      const [x, z] = ringPoint(c + s * w), gy = y(x, z), q = quads[(((c + s * w) / (Math.PI / 2)) | 0) % 4];
+      q.add('bark', tube([V(x, gy - 0.1, z), V(x, gy + 2.3, z), V(x, gy + 2.55, z)], [0.21, 0.18, 0.02], 8, 1), { color: [0.75, 0.62, 0.46] });
+      q.add('cloth', new THREE.CircleGeometry(0.42, 3), { x: x + 0.36, y: gy + 2.05, z, color: 0xa82c1c });
+    }
+    return quads.map((q) => q.bakeOne(SURF)).filter((g): g is THREE.BufferGeometry => !!g);
+  }
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2;
     if (gap(a, NORTH, 0.13) || gap(a, SOUTH, 0.12)) continue;
@@ -100,7 +133,7 @@ export function buildStockade(level: number, progress: number, y: (x: number, z:
     const built = Math.abs(Math.atan2(Math.sin(a - NORTH), Math.cos(a - NORTH))) / Math.PI <= progress;
     const lv = built ? level : under;
     const h = H[Math.max(0, lv)] * (0.94 + r() * 0.12);
-    if (h <= 0) { if (i % 6 === 0) quads[(a / (Math.PI / 2)) | 0].box('planks', 0.09, 0.5, 0.09, { x, y: y(x, z) + 0.22, z, color: [1.3, 1.1, 0.85], occlude: false }); continue; }
+    if (h <= 0) continue;
     const gy = y(x, z), lean = (r() - 0.5) * 0.06;
     quads[(a / (Math.PI / 2)) | 0].add('bark', tube([V(x, gy - 0.1, z), V(x + lean, gy + h, z), V(x + lean, gy + h + 0.22, z)], [0.17, 0.145, 0.012], 6, 1.0), { color: [0.62 + r() * 0.2, 0.52 + r() * 0.14, 0.4] });
   }
@@ -137,6 +170,21 @@ export function buildStockade(level: number, progress: number, y: (x: number, z:
   return quads.map((q) => q.bakeOne(SURF)).filter((g): g is THREE.BufferGeometry => !!g);
 }
 
+/** a short run of the wall beside its gate, for the picture in the tray */
+export function wallSample(level: number) {
+  const b = new Builder(TILES), r = rng(77), H = level === 2 ? 2.7 : 2.3;
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const post = (x: number, z: number, h: number, w: number) => b.add('bark', tube([V(x, -0.05, z), V(x, h, z), V(x, h + 0.3, z)], [w, w * 0.88, 0.015], 8, 1), { color: [0.85 + r() * 0.2, 0.68 + r() * 0.14, 0.5] });
+  const at = (i: number): [number, number] => [-2.2 + i * 0.36, 0.5 - ((i - 2) / 9) ** 2 * 0.9];
+  for (let i = 0; i < 9; i++) post(...at(i), H * (0.94 + r() * 0.1), 0.19);
+  for (const f of [0.35, 0.75]) b.beam('planks', V(at(0)[0], H * f, at(0)[1] + 0.2), V(at(8)[0], H * f, at(8)[1] + 0.2), 0.08, 0.08, 6, [0.95, 0.75, 0.52]);
+  post(1.15, 0.1, H + 0.6, 0.28); post(2.75, 0.1, H + 0.6, 0.28);
+  b.box('planks', 1.25, H * 0.85, 0.1, { x: 1.95, y: H * 0.47, z: 0.1, color: [1, 0.8, 0.56] });
+  for (const y of [0.22, 0.75]) b.box('planks', 1.25, 0.16, 0.08, { x: 1.95, y: H * y, z: 0.18, color: [0.7, 0.52, 0.36] });
+  if (level === 2) b.beam('planks', V(1.0, H + 0.5, 0.1), V(2.9, H + 0.5, 0.1), 0.16, 0.16, 8, [0.8, 0.62, 0.42]);
+  return { geo: b.bakeOne(SURF)!, plants: [] as Plant[], smoke: [], flag: null, height: H };
+}
+
 // ---------------------------------------------------------------- woods
 /** species 0 maple, 1 elm, 2 birch, 3 pine, 4 spruce, 5 and 6 bushes, 7 fern */
 export function plantWoods(species: Species[], h: (x: number, z: number) => number, contact: Blot[]): Plant[] {
@@ -149,11 +197,10 @@ export function plantWoods(species: Species[], h: (x: number, z: number) => numb
     const dx = x - p.x, dz = z - p.z, along = dx * sun.x + dz * sun.y, across = Math.abs(dx * sun.y - dz * sun.x);
     return !(along > 0 && along < 12 && across < 4);
   });
-  const ring = (x: number, z: number) => Math.hypot((x - STOCKADE.cx) / STOCKADE.rx, (z - STOCKADE.cz) / STOCKADE.rz);
   const open = (x: number, z: number) => {
     if (distLine(x, z, ROAD) < 3 || distLine(x, z, STREAM) < 2.2 || z > shore(x) - 3.5 || nearPlot(x, z, 6)) return false;
     if (z < -6 && z > -54 && LANES.some((l) => distLine(x, z, l) < 4.2)) return false;
-    return Math.abs(ring(x, z) - 1) > 0.14;
+    return Math.abs(ringNorm(x, z) - 1) > 0.14;
   };
   const add = (x: number, z: number, kind: number, s: number) => {
     out.push({ x, y: h(x, z) - 0.05, z, s, r: r() * 6.28, kind, shade: 0.85 + r() * 0.3 });
@@ -169,12 +216,14 @@ export function plantWoods(species: Species[], h: (x: number, z: number) => numb
   };
   // nothing tall between the posts and the woods where the bands come from
   const sightline = (x: number, z: number) => Math.abs(x) < 15.5 && z > -56 && z < -4;
+  // the village as it is first seen: nothing tall may stand over a plot or the road
+  const inHomeView = (x: number, z: number) => Math.abs(x) < 11.8 && z > -18 && z < 32;
   const step = 3.3;
   for (let z = -76; z < 40; z += step) for (let x = -50; x < 50; x += step) {
     const px = x + (r() - 0.5) * step * 0.9, pz = z + (r() - 0.5) * step * 0.9;
     const roll = r(), size = 0.78 + r() * 0.45;
     if (!open(px, pz)) continue;
-    const inVillage = ring(px, pz) < 1.05;
+    const inVillage = ringNorm(px, pz) < 1.05;
     const wild = smooth(17, 27, Math.abs(px + 1)) + smooth(-46, -58, -pz) * 0 + (pz < -52 ? 1.4 : 0);
     let density = 0.09 + clamp(wild) * 0.72;
     if (Math.abs(px) > 34 || pz < -68) density *= 0.62;
@@ -183,16 +232,16 @@ export function plantWoods(species: Species[], h: (x: number, z: number) => numb
     if (roll > density) continue;
     const k = pick(px, pz);
     if (species[k].height * size > 3 && !clearOfRoofs(px, pz)) continue;
-    if (species[k].height * size > 1.5 && sightline(px, pz)) continue;
+    if (species[k].height * size > 1.5 && (sightline(px, pz) || inHomeView(px, pz))) continue;
     add(px, pz, k, size * (inVillage ? 0.75 : 1));
   }
-  // shade trees left standing about the village, clear of the roofs' sun
+  // shade trees left standing down both sides of the village, outside the home view
   let planted = 0;
-  for (let i = 0; i < 900 && planted < 24; i++) {
-    const x = STOCKADE.cx - 19 + r() * 38, z = -4 + r() * 32;
-    if (distLine(x, z, ROAD) < 2.6 || distLine(x, z, STREAM) < 2.2 || z > shore(x) - 3 || nearPlot(x, z, 5.2) || Math.abs(ring(x, z) - 1) < 0.1 || !clearOfRoofs(x, z)) continue;
-    if (out.some((p) => Math.hypot(p.x - x, p.z - z) < 3.6)) continue;
-    add(x, z, r() < 0.45 ? 0 : r() < 0.6 ? 2 : r() < 0.7 ? 1 : 4, 0.6 + r() * 0.3);
+  for (let i = 0; i < 900 && planted < 26; i++) {
+    const x = (r() < 0.5 ? -1 : 1) * (12.2 + r() * 8), z = -12 + r() * 40;
+    if (distLine(x, z, STREAM) < 2.2 || z > shore(x) - 3 || !clearOfRoofs(x, z)) continue;
+    if (out.some((p) => Math.hypot(p.x - x, p.z - z) < 3.2)) continue;
+    add(x, z, r() < 0.45 ? 0 : r() < 0.6 ? 2 : r() < 0.7 ? 1 : 4, 0.65 + r() * 0.3);
     planted++;
   }
   // brush along fences, banks and wood edges
@@ -200,7 +249,7 @@ export function plantWoods(species: Species[], h: (x: number, z: number) => numb
     const x = -34 + r() * 68, z = -58 + r() * 88;
     if (distLine(x, z, ROAD) < 2.4 || distLine(x, z, STREAM) < 1.4 || z > shore(x) - 3 || nearPlot(x, z, 4.8)) continue;
     if (z < -6 && LANES.some((l) => distLine(x, z, l) < 2.8)) continue;
-    const bank = distLine(x, z, STREAM) < 3.2, edge = Math.abs(x) > 17 || Math.abs(ring(x, z) - 1) < 0.2;
+    const bank = distLine(x, z, STREAM) < 3.2, edge = Math.abs(x) > 17 || Math.abs(ringNorm(x, z) - 1) < 0.2;
     if (!bank && !edge && r() < 0.75) continue;
     add(x, z, 5 + (r() < 0.4 ? 1 : 0), 0.35 + r() * 0.55);
   }
@@ -219,7 +268,7 @@ export function plantWoods(species: Species[], h: (x: number, z: number) => numb
   }
   for (let i = 0; i < 44; i++) {
     const a = (i / 44) * Math.PI * 2 + r() * 0.1, k = 1.1 + r() * 0.2;
-    clump(STOCKADE.cx + Math.cos(a) * STOCKADE.rx * k, STOCKADE.cz + Math.sin(a) * STOCKADE.rz * k);
+    clump(...ringPoint(a, k));
   }
   for (let i = 0; i < 46; i++) clump((r() < 0.5 ? -1 : 1) * (12.5 + r() * 6), -52 + r() * 46);
   for (let i = 0; i < 20; i++) clump((r() < 0.5 ? -4.6 : 4.6) + (r() - 0.5) * 2, -50 + r() * 34);
@@ -232,10 +281,10 @@ export function buildStumps(h: (x: number, z: number) => number): THREE.BufferGe
   const r = rng(515);
   for (let i = 0, n = 0; i < 700 && n < 80; i++) {
     const field = r() < 0.65;
-    const x = field ? (r() - 0.5) * 34 : STOCKADE.cx + (r() - 0.5) * 40, z = field ? -54 + r() * 48 : -6 + r() * 34;
+    const x = field ? (r() - 0.5) * 34 : STOCKADE.cx + (r() - 0.5) * 32, z = field ? -54 + r() * 46 : -8 + r() * 32;
     if (distLine(x, z, ROAD) < 2.2 || distLine(x, z, STREAM) < 1.8 || z > shore(x) - 3 || PLOTS.some((p) => Math.hypot(x - p.x, z - p.z) < 4.8)) continue;
     if (z < -6 && LANES.some((l) => distLine(x, z, l) < 2.2)) continue;
-    if (!field && Math.abs(Math.hypot((x - STOCKADE.cx) / STOCKADE.rx, (z - STOCKADE.cz) / STOCKADE.rz) - 1.18) > 0.14) continue;
+    if (!field && Math.abs(ringNorm(x, z) - 1.22) > 0.16) continue;
     const q = parts[z < -30 ? 0 : z < -6 ? 1 : 2];
     stump(q, x, h(x, z) - 0.02, z, 0.16 + r() * 0.16, 0.16 + r() * 0.24);
     if (r() < 0.4) rock(q, x + 0.5 + r() * 0.4, h(x, z) - 0.04, z + (r() - 0.5), 0.09 + r() * 0.14);
