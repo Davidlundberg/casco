@@ -4,6 +4,7 @@ A real-time strategy game for the phone, played upright, muted if you like, with
 
 - The world, the rules and the look: [RTS.md](RTS.md)
 - The fourteen chapters as play: [CHAPTERS.md](CHAPTERS.md)
+- The campaign being tried out beside it, a season-by-season war on a map of New England (war.html, src/war): [CAMPAIGN.md](CAMPAIGN.md)
 - The history and its sources: [HISTORY.md](HISTORY.md), the only source for on-screen history
 
 ## What it rules out

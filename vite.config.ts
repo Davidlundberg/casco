@@ -16,11 +16,19 @@ const csp: Plugin = {
   transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
 };
 
+/** The campaign is tried out on its own page. Without the shared manifest, a Home Screen icon made there opens there. */
+const ownPage: Plugin = {
+  name: 'casco-own-page',
+  apply: 'build',
+  enforce: 'post',
+  transformIndexHtml: { order: 'post', handler: (html, ctx) => (ctx.filename.endsWith('war.html') ? html.replace(/<link rel="manifest"[^>]*>/, '') : html) },
+};
+
 export default defineConfig({
   base: './',
   define: { __VERSION__: JSON.stringify(pkg.version) },
   test: { include: ['tests/sim/**/*.test.ts', 'tests/ui/**/*.test.ts'] },
-  build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
+  build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 900, rolldownOptions: { input: ['index.html', 'war.html'] } },
   plugins: [
     csp,
     VitePWA({
@@ -28,7 +36,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['icon-180.png', 'icon.svg'],
       // without these two a new version waits until every old page is closed, which on a phone can be never
-      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'] },
+      // and without the last two, war.html with anything after a ? opens the other game
+      workbox: { skipWaiting: true, clientsClaim: true, navigateFallbackDenylist: [/war\.html/], ignoreURLParametersMatching: [/./], globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'] },
       manifest: {
         name: 'Boston, 1765 to 1777', short_name: 'Boston', description: 'Build Boston and win the Revolution.',
         display: 'standalone', orientation: 'portrait',
@@ -40,5 +49,6 @@ export default defineConfig({
         ],
       },
     }),
+    ownPage,
   ],
 });

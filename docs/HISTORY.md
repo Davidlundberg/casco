@@ -277,3 +277,170 @@ One line each, for an existing card. V = read on the cited page through a summar
   Line: At Lexington Prince Estabrook, an enslaved man, stood with the militia and was wounded.
 - V charlestown: Salem Poor, born enslaved, bought his freedom in 1769 and fought on 17 June 1775; officers praised him to the General Court. https://www.nps.gov/people/salem-poor.htm
   Line: Salem Poor, born enslaved, had bought his freedom. Officers praised his bravery in this fight.
+
+## The campaign, autumn 1774 to spring 1776
+V = read on the cited page through a summarising fetch tool (check exact wording of quotations before quoting on screen). I = inferred or our own reading. Card text is our own wording. Choices never change the record; anything under "Your war" is invented.
+
+### The thirteen towns
+- Boston. V The harbour was shut by law in 1774; Joseph Warren helped hand out the relief sent to the town. https://www.nps.gov/people/dr-joseph-warren.htm
+- Charlestown. V About 1,600 people lived there in 1775, tied to Boston by ferry. Most had fled by early June; the town burned on 17 June. https://www.nps.gov/articles/000/the-burning-of-charlestown.htm
+- Cambridge. V Thousands of militia gathered there in the Powder Alarm, September 1774. https://www.nps.gov/mima/radicalization.htm Washington made it his headquarters from July 1775. https://www.nps.gov/articles/000/trials-in-command-gw-siege-of-boston.htm
+- Concord. V The Provincial Congress met there from October 1774. https://www.nps.gov/mima/radicalization.htm Stores were gathered there; most military goods were moved before 19 April. https://www.nps.gov/mima/learn/historyculture/april-19-1775.htm
+- Salem. V On 26 February 1775 a raised drawbridge and a crowd held up Lt Col Leslie while cannon were hidden. https://newenglandhistoricalsociety.com/leslies-retreat-or-the-salem-gunpowder-raid/ V Later a centre of privateering. https://en.wikipedia.org/wiki/Salem,_Massachusetts
+- Gloucester. V August 1775: townsmen fought off boats from HMS Falcon and took two dozen prisoners. DISAGREE on the date, 8 or 9 August. https://en.wikipedia.org/wiki/Battle_of_Gloucester_(1775) Seamen: the Marblehead regiment is the better sourced example (V, "bred to the sea" in Washington's words). https://www.nps.gov/articles/000/john-glover-sailor-soldier-patriot.htm Marblehead is not Gloucester; do not merge them.
+- Newburyport. V Arnold's force of about 1,100 sailed from here for the Kennebec and Quebec on 19 September 1775. https://en.wikipedia.org/wiki/Arnold_expedition
+- Worcester. V 6 September 1774: about 4,600 militia closed the county court. https://www.sec.state.ma.us/divisions/state-house-tours/did-you-know/History-of-Worcester.htm V April 1775: Isaiah Thomas moved his press and the Massachusetts Spy there. https://en.wikipedia.org/wiki/Isaiah_Thomas_(publisher)
+- Plymouth. V A patriot town with a loyalist circle round the Winslows; in January 1775 Gage sent Capt. Balfour and about 100 regulars to nearby Marshfield, a Tory centre. https://allthingsliberty.com/2017/12/rascally-cousins-whig-tory-americas-mother-town/ V Balfour was warned that Plymouth would fight and did not march on it. https://historicaldigression.com/2025/03/27/a-close-call-for-a-redcoat-in-plymouth-1775/
+- Providence. V Militia drilled most days by early 1775; an April muster brought out about 2,000; merchants argued the cause in the Providence Gazette. https://encompass.rihs.org/rhode-island-in-the-american-revolution/rhode-island-in-the-american-revolution/ (I: that the muster was at Providence.)
+- Portsmouth. V December 1774: patriots raided Fort William and Mary, taking about 100 barrels of powder on the 14th and 16 cannon on the 15th. The defenders fired three cannon. https://en.wikipedia.org/wiki/Capture_of_Fort_William_and_Mary
+- Springfield. V A powder magazine during the war. https://www.nps.gov/spar/learn/historyculture/armory-and-city.htm V Federal arsenal from 1777, so not yet in this campaign. https://www.nps.gov/spar/learn/historyculture/the-main-arsenal.htm V In 1774 a crowd of about 3,000 kept the new judges out of the court (no exact date given). https://www.wgbh.org/news/local/2025-05-19/these-places-west-of-boston-might-have-a-better-claim-as-the-birthplace-of-the-revolution
+- Ticonderoga. V A small British garrison with many guns, taken 10 May 1775; Knox later moved the artillery to Boston. https://www.battlefields.org/learn/revolutionary-war/battles/fort-ticonderoga-1775
+
+### The eight people
+Seasons: A74 autumn 1774, W75 winter 1774-75, Sp75, Su75, A75, W76 winter 1775-76, Sp76.
+
+Samuel Adams. Organiser, delegate to Congress.
+- V A74 Philadelphia, First Continental Congress. https://en.wikipedia.org/wiki/First_Continental_Congress
+- I W75 in Massachusetts. V April 1775 at Lexington with Hancock, warned by Revere. https://www.masshist.org/objects/cabinet/april2002/reveretranscription.htm
+- I Su75 to Sp76 mostly Philadelphia. V 7 November 1775 he wrote from there. https://www.battlefields.org/learn/primary-sources/1775-when-we-shall-return-our-habitation-boston
+- V Telling fact: Gage's pardon of 12 June 1775 left out only him and Hancock. https://www.battlefields.org/learn/primary-sources/1775-his-majestys-name-offer-and-promise-his-most-gracious-pardon
+- V Quote (to his wife, 7 November 1775): "When we shall return to our Habitation in Boston, if ever, is uncertain." Same battlefields.org page as above (7 November letter).
+
+John Hancock. Merchant, then president of two congresses.
+- V A74 president of the Massachusetts Provincial Congress from October; not at the First Continental Congress. W75 chosen for the Second. April 1775 at Lexington. 24 May 1775 president of Congress. 1776 Philadelphia. https://en.wikipedia.org/wiki/John_Hancock
+- V Telling fact: excepted from Gage's pardon (battlefields.org pardon page above).
+- V Quote (Massacre oration, March 1774, before the campaign; he likely had help writing it): troops were sent to "enforce obedience to acts of Parliament, which neither God nor man ever empowered them to make." https://en.wikipedia.org/wiki/John_Hancock
+
+Paul Revere. Silversmith and express rider.
+- V A74 to A75 carried messages for Boston's committee, to New York and Philadelphia. December 1774 rode to Portsmouth. 18 April 1775 rode to Lexington. After the siege began, based at Watertown. November 1775 went to Philadelphia to study powder making, then set up a mill at Stoughton. April 1776 major of militia. https://en.wikipedia.org/wiki/Paul_Revere
+- V Telling fact: he identified Warren's body months later by dental work he had made. https://www.nps.gov/people/dr-joseph-warren.htm
+- V Quote (his own account, written years later): "we would shew two Lanthorns in the North Church Steeple". https://www.masshist.org/objects/cabinet/april2002/reveretranscription.htm
+
+Joseph Warren. Doctor; led the cause in Boston.
+- V A74 drafted the Suffolk Resolves and led in Boston while Adams was away. W75 ran a network watching Gage. Sp75 sent the riders; under fire on 19 April. 14 June elected second general of the Massachusetts forces. Killed on Breed's Hill, 17 June. https://www.nps.gov/people/dr-joseph-warren.htm
+- V Quote (oration, 6 March 1775): "Our country is in danger, but not to be despaired of." https://www.drjosephwarren.com/2015/03/warren%E2%80%99s-1775-boston-massacre-oration-in-full-text-our-country-is-in-danger-but-not-to-be-despaired-of/
+- Dead from Su75. In a game where he lives, everything after is invented.
+
+Henry Knox. Boston bookseller, self-taught gunner.
+- V A74 to W75 his bookshop in Boston; April 1775 left the town and joined the army; June directed guns at Bunker Hill; December to January brought Ticonderoga's artillery; March 1776 the guns went to Dorchester Heights. https://en.wikipedia.org/wiki/Henry_Knox
+- V Quote (to Washington, 17 December 1775, Fort George): "I hope in 16 or 17 days to be able to present to your Excellency a Noble train of Artillery". It took far longer. https://www.battlefields.org/learn/primary-sources/henry-knox-brought-me-cannon
+- DISAGREE on arrival: 24 January (https://en.wikipedia.org/wiki/Siege_of_Boston), 27 January (https://www.nps.gov/articles/000/fortifying-dorchester-heights.htm), near the lines by 18 January (battlefields.org page above). Say "late January".
+
+George Washington. Virginia planter and officer.
+- V A74 delegate at the First Continental Congress. https://en.wikipedia.org/wiki/First_Continental_Congress I W75 in Virginia.
+- V 15 June 1775 made commander in chief; 3 July takes command at Cambridge (some say 2 July). https://www.nps.gov/articles/000/siege-of-boston-overview.htm
+- V Telling fact: he believed he had 20,000 men; he had 16,000, about 14,000 fit. https://www.nps.gov/articles/000/trials-in-command-gw-siege-of-boston.htm
+- V Quote (to Joseph Reed, 14 January 1776): "I have often thought, how much happier I should have been, if, instead of accepting of a command under such Circumstances" (show with an ellipsis). Same NPS page.
+
+Thomas Gage. General and royal governor.
+- V Reached Boston May 1774. A74 ordered the powder seizure of 1 September. W75 to Sp75 in Boston; sent the column to Concord. 12 June 1775 declared martial law. Recall reached him 26 September; sailed 11 October. https://en.wikipedia.org/wiki/Thomas_Gage
+- I W76 and Sp76 in England.
+- V Telling fact: in September 1774 he warned London that force, if used, must be large. Quote (September 1774): "If force is to be used at length, it must be a considerable one, and foreign troops must be hired". https://en.wikipedia.org/wiki/Thomas_Gage
+- V Quote (June 1775, after Bunker Hill): "These people show a spirit and conduct against us they never showed against the French." Same page.
+
+Thomas Hutchinson. Former governor, in England throughout.
+- V Sailed 1 June 1774. https://www.colonialsociety.org/publications/4959/biographical-introduction Received by the King on arrival; spoke against the act remaking the Massachusetts government and hoped to see the Port Act repealed. 1776: wrote against the Declaration. https://en.wikipedia.org/wiki/Thomas_Hutchinson_(governor) His Milton house became a barracks in 1775 (same page).
+- V Telling fact: offered honours, he said he hoped to be buried in Massachusetts. He never returned (died 1780). Quote (1774, exact date not given): "I hope to leave my bones where I found them". https://allthingsliberty.com/2024/10/the-exile-of-thomas-hutchinson-royal-governor-of-the-colony-of-massachusetts/
+- V Quote (letter from London, 23 July 1774): "not only free from any share in the three Acts of Parliament". http://www.masshist.org/database/viewer.php?item_id=680&mode=transcript
+
+### News cards
+Each 40 words or fewer. Bringer is our choice (I). V refers to the event.
+
+Autumn 1774
+- V Revere. "Gage has taken the province's powder. Thousands of men marched on Cambridge with their guns before they learned that nobody had been shot." https://www.nps.gov/mima/radicalization.htm
+- V Hancock. "The towns have met at Concord without the governor's leave. They call themselves a Provincial Congress and mean to act as the government." https://www.nps.gov/mima/radicalization.htm
+
+Winter 1774-75
+- V Revere. "Portsmouth men have stormed Fort William and Mary. The powder has gone upriver, and the cannon are following. Shots were fired." https://en.wikipedia.org/wiki/Capture_of_Fort_William_and_Mary (I: "upriver".)
+- V Warren. "Regulars came to Salem for cannon and found the drawbridge up. After hard words they crossed a few paces and went home empty handed." https://newenglandhistoricalsociety.com/leslies-retreat-or-the-salem-gunpowder-raid/
+
+Spring 1775
+- V Revere. "Blood at Lexington and Concord. The regulars are shut in Boston and the whole country is coming in with whatever it can shoot." https://www.masshist.org/revolution/lexington.php (cited in the Falmouth sections above; not reread for this section: I)
+- V Adams. "Allen and Arnold have surprised Ticonderoga. The fort is ours, and so are its guns, if anyone can move them." https://www.battlefields.org/learn/revolutionary-war/battles/fort-ticonderoga-1775
+
+Summer 1775
+- V Revere. "Breed's Hill is lost, but the regulars paid dearly for it. Charlestown is burned. Doctor Warren is among the dead." https://www.nps.gov/articles/000/the-battle-of-bunker-hill.htm and https://www.nps.gov/people/dr-joseph-warren.htm
+- V Hancock. "Congress has taken the army as its own and named Colonel Washington of Virginia to command it. He is coming to Cambridge." https://www.nps.gov/articles/000/siege-of-boston-overview.htm
+
+Autumn 1775
+- V Adams. "The navy has burned Falmouth, to the eastward. Every seaport now wonders if it is next." WILLIS (Falmouth section above); Adams mentions it: battlefields.org 7 November page.
+- V Knox. "Gage has sailed for England. General Howe commands in Boston now." https://en.wikipedia.org/wiki/Thomas_Gage (I: Howe's command dates from 10 or 11 October.)
+
+Winter 1775-76
+- V Washington. "Enlistments end with the year. Many men are going home, and I must raise a new army within musket shot of the old enemy." https://www.nps.gov/articles/000/trials-in-command-gw-siege-of-boston.htm
+- V Knox. "Ticonderoga's guns have come over lake, river and mountain on sleds. They are near the camp. Now say where you want them." https://www.battlefields.org/learn/primary-sources/henry-knox-brought-me-cannon
+
+Spring 1776
+- V Washington. "One night's work has put cannon on Dorchester Heights. The King's ships cannot lie safely under them." https://www.nps.gov/articles/000/fortifying-dorchester-heights.htm
+- V Revere. "They are gone. The fleet has taken Howe, his regulars and many loyalists. Boston is ours, stripped and battered." https://www.nps.gov/articles/000/evacuation-of-boston-1776.htm
+
+### Councils of war, Boston
+- V Early September 1775: Washington proposed a surprise water attack with an attempt on the Roxbury side. The generals unanimously judged it too risky and he accepted. https://encyclopediavirginia.org/entries/george-washington-as-general/ and https://en.wikipedia.org/wiki/Siege_of_Boston (I: the date 11 September, seen only in a search listing.)
+- V 18 October 1775: Congress hoped for an attack if practicable. Gates, Greene, Sullivan, Heath, Putnam and Lee each spoke against; none for. https://www.wanderer.com/features/a-razing-in-the-north/ Another account: the officers wished to wait for the harbour to freeze. https://en.wikipedia.org/wiki/Siege_of_Boston
+- V 16 February 1776: Washington proposed a direct assault, over the ice, before British reinforcements came. About 9,000 fit, powder very short. The council advised against; bombard only with enough powder, and meanwhile prepare to seize Dorchester Heights to draw the British out. https://www.nps.gov/articles/000/looking-to-break-the-siege.htm
+- DISAGREE: the phrase "for the present at least" is put in September by Wikipedia and in the winter by NPS. Do not quote it with a date.
+
+### Breed's Hill, Warren, command, reinforcements
+- V Warren rode to the hill, fought as a volunteer and was killed in the third assault. https://www.nps.gov/people/dr-joseph-warren.htm DISAGREE: battlefields.org says whether he joined the line as a volunteer is uncertain. https://www.battlefields.org/learn/biographies/joseph-warren
+- V British casualties 1,054, colonial about 450. https://www.nps.gov/articles/000/the-battle-of-bunker-hill.htm
+- V Howe, Clinton and Burgoyne arrived 25 May 1775. https://en.wikipedia.org/wiki/Siege_of_Boston With them came about 4,200 more men. https://www.battlefields.org/learn/articles/sir-william-howe-man-who-could-not-quell-rebellion
+- V Gage had the recall on 26 September and sailed 11 October. https://en.wikipedia.org/wiki/Thomas_Gage DISAGREE: the battlefields.org Howe page speaks of Howe already commanding by early July (I: field command). On screen: Howe takes over in October.
+
+### Rough strengths (show as "about")
+- V April to May 1775: about 20,000 provincials gather; many soon go home, partly for planting; New Hampshire had only about 600 left by mid-May. Nearly 24,500 raised across New England by 23 May. https://allthingsliberty.com/2025/05/the-army-of-observation-forms-spring-1775-in-massachusetts/ (I: the 20,000, from the Lexington page cited above.)
+- V June 1775: Massachusetts alone, 7,644 at Cambridge and 3,992 at Roxbury; British about 4,000 (same page). DISAGREE: about 6,000 by May. https://en.wikipedia.org/wiki/Siege_of_Boston
+- V July 1775: Americans about 14,000 fit (NPS Trials page; no exact date given) or about 13,000; British over 10,000. https://en.wikipedia.org/wiki/Boston_campaign
+- V 10 January 1776: 8,000, with 5,500 fit. https://www.nps.gov/articles/000/trials-in-command-gw-siege-of-boston.htm
+- V 16 February 1776: nearly 9,000 fit. https://www.nps.gov/articles/000/looking-to-break-the-siege.htm
+- V March 1776: British about 10,000. https://en.wikipedia.org/wiki/Fortification_of_Dorchester_Heights Evacuated: 8,906 troops plus loyalists and children, about 11,000. https://www.nps.gov/articles/000/evacuation-of-boston-1776.htm
+
+### Enlistments and going home
+- V Spring 1775: many militia left once the alarm passed, as planting came on (allthingsliberty.com 2025/05 page above).
+- V Most enlistments ran out at the end of 1775; the army shrank sharply while a new one was raised. https://en.wikipedia.org/wiki/Siege_of_Boston and the NPS Trials page.
+- I Harvest: "militia go home for harvest" is a game rule. No page read states that a body of men left this army for the harvest of 1775.
+
+### Turns away from history: "What happened"
+Each 45 words or fewer.
+- Storm Boston. V "Washington wished to attack. His generals advised against it in September, October and February. He put guns on Dorchester Heights instead, and in March 1776 the British left without the assault." Sources: council lines above.
+- Avoid Breed's Hill. V "In June 1775 the Americans dug in overnight on Breed's Hill. The British took it on the third assault, losing over a thousand men. Warren was killed and Charlestown burned." https://www.nps.gov/articles/000/the-battle-of-bunker-hill.htm and https://www.nps.gov/articles/000/the-burning-of-charlestown.htm
+- Regulars fail at Concord. V "Much the same. Most military stores had been moved before the regulars came. They burned some tents, carriage parts and supplies, then fought their way back to Boston under fire." https://www.nps.gov/mima/learn/historyculture/april-19-1775.htm
+- Ticonderoga not taken. V "Ethan Allen and Benedict Arnold surprised the fort in May 1775. That winter Henry Knox hauled its guns to the army, and in March they helped force the British out of Boston." https://www.battlefields.org/learn/revolutionary-war/battles/fort-ticonderoga-1775 and https://en.wikipedia.org/wiki/Henry_Knox
+- Boston starved. V "Boston was never starved out. The navy kept the harbour open, though food and fuel ran short and scurvy and smallpox spread. The British left after guns appeared on Dorchester Heights." https://en.wikipedia.org/wiki/Siege_of_Boston
+- Fighting begins earlier or elsewhere. V "War began at Lexington and Concord on 19 April 1775. It came close before: cannon fired at Portsmouth in December, and a raised drawbridge stopped regulars at Salem in February, without a battle." Portsmouth and Salem pages above.
+
+### Native nations in 1774-75
+The Stockbridge and Oneida reasons for siding as they did are in chapters 10 and 13 above. Added for this period:
+- V Oneida, 19 June 1775: they told the New England colonies they would stay neutral, seeing a quarrel between two brothers. Their choice of the American side came later. https://teachingamericanhistory.org/document/oneida-declaration-of-neutrality-1775/
+- V Stockbridge Mohicans: joined from April 1775, served in the siege, and sent an envoy north in the American interest; they hoped their land claims would be honoured. https://allthingsliberty.com/2016/02/the-stockbridge-mohican-community-1775-1783/
+
+### Not verified, or left out (campaign)
+- Founders Online pages came back empty, so no council minutes were read. army.mil and mountvernon.org refused.
+- No quotation from Washington on the councils, or from Hancock during the campaign itself.
+- Exact strength returns; British strength at most dates.
+- Portsmouth's mast trade and Gloucester's wider lean in 1774: not read.
+
+### Four commanders, 1774-76
+- Artemas Ward. V Of Shrewsbury, Massachusetts. Took command at Cambridge after 19 April 1775; major general in June, second to Washington. Telling fact: already ill, he first directed from his sickbed. https://en.wikipedia.org/wiki/Artemas_Ward V He reached Cambridge on 20 April. https://allthingsliberty.com/2025/05/the-army-of-observation-forms-spring-1775-in-massachusetts/
+- Benedict Arnold. V A New Haven, Connecticut merchant. Captain of militia in March 1775, marched his company to the siege in April; Massachusetts made him colonel on 3 May for Ticonderoga; left Cambridge for Quebec in September; wounded there 31 December. Telling fact: passed over to command the Quebec invasion, he proposed a second route through Maine and led it. https://en.wikipedia.org/wiki/Benedict_Arnold
+- Nathanael Greene. V Of Rhode Island (living at Coventry), where he ran the family foundry. Early May 1775 given command of Rhode Island's Army of Observation; Continental brigadier in June. Telling fact: a limp had kept him from being a militia officer. https://en.wikipedia.org/wiki/Nathanael_Greene DISAGREE: battlefields.org says the limp kept him out of the Kentish Guards altogether. https://www.battlefields.org/learn/biographies/nathanael-greene
+- John Stark. V A New Hampshire farmer (Derryfield, now Manchester) and veteran. Returned to arms after Lexington; colonel of the 1st New Hampshire on 23 April 1775. Telling fact: on 17 June his men held the low ground by the Mystic River against three charges. 1776: with the army sent to Canada in spring. https://en.wikipedia.org/wiki/John_Stark
+
+### Where Adams and Hancock were
+Samuel Adams
+- V At the First Continental Congress, Philadelphia (it sat 5 September to 26 October 1774). https://en.wikipedia.org/wiki/First_Continental_Congress I He was away from August.
+- V Back in Massachusetts from November 1774, in the Provincial Congress; at Lexington in April 1775. https://en.wikipedia.org/wiki/Samuel_Adams
+- V In New York on 7 May 1775 on the way; in Philadelphia through June and July. After the recess of 1 August he was home (at Watertown), rode back, and was in Philadelphia again on 12 September. There through January 1776. https://www.gutenberg.org/cache/epub/2093/pg2093.html
+- I Still in Philadelphia in February and March 1776. V He did not write from the road home until August 1776 (same Gutenberg volume).
+Hancock
+- V Did not go to the First Congress: in Massachusetts, president of the Provincial Congress from October 1774. At Lexington April 1775, then Philadelphia; president of Congress from 24 May 1775. Married in Connecticut on 28 August 1775, during the recess. https://en.wikipedia.org/wiki/John_Hancock
+- I In Philadelphia from September 1775 to spring 1776. No page read shows him back in Massachusetts before 1777; whether he visited in August 1775 is not established.
+
+Who wrote or acted for them
+- V In 1774, while Adams was in Philadelphia, Warren took over his leading part in Boston. https://www.nps.gov/people/dr-joseph-warren.htm
+- V June 1775: Adams wrote from Philadelphia to James Warren and Elbridge Gerry at home. https://www.gutenberg.org/cache/epub/2093/pg2093.html
+- V October 1775: the General Court had a committee to correspond with its delegates in Congress. https://www.masshist.org/publications/adams-papers/index.php/volume/PJA03/pageid/PJA03p213
+- I For the game: Adams's and Hancock's orders in those months are letters, carried out by men at home. No page read says a named deputy stirred towns or opened trade in their name.
+
+### The ice, February 1776
+- V Washington said the freeze had made "some pretty strong ice" from Dorchester Point to Boston Neck (to Hancock, 18 February). https://www.wanderer.com/features/planning-washingtons-winter-gambit/ He thought it a chance for an assault and did not expect it to last. The council of 16 February rejected the plan for want of men, arms and ammunition; he accepted, still thinking it would have succeeded. https://www.gutenberg.org/files/76805/76805-h/76805-h.htm
+- V So it was Washington who judged the ice usable. No page read says it was tested, or that any officer said it would not bear. The harbour as a whole and Back Bay in February are not separately established.

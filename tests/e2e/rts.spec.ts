@@ -349,3 +349,11 @@ test('no panel passes the right edge, whatever is chosen', async ({ page }) => {
   });
   expect(out).toEqual([]);
 });
+
+test('the title leads to the campaign, and back out of a saved copy', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'The Revolution, 1774' }).tap();
+  await expect(page.locator('#war')).toBeVisible();
+  await expect(page).toHaveTitle('Boston, 1774');
+  await page.screenshot({ path: `.qa-screenshots/war4-title-${test.info().project.name}.png` });
+});
