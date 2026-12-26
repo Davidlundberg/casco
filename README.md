@@ -1,15 +1,16 @@
-# Casco
+# Boston, 1765 to 1777
 
-A small strategy game for iPhone: raise a village on Casco Bay, Maine, from 1754, then hold it against one raid.
-The village, its people and its raid are fictional, built on real events. Sources are in `docs/HISTORY.md`.
+A real-time strategy game for iPhone: build Boston, trade, spy and scout, and fight the American Revolution in fourteen chapters, from the stamped paper to Saratoga.
+Townspeople and many of the fights are invented and the map is condensed; dates and events follow the sources in `docs/HISTORY.md`.
 
-Version 0.1 has the first age (1754 to 1758) and one battle. It runs in the browser, works offline once loaded, and keeps its save on the phone. It collects nothing.
+It runs in the browser, works offline once loaded, and keeps its save on the phone. It collects nothing.
 
     npm install
     npm run dev        # http://localhost:8795
-    npm test           # rules
-    npm run e2e        # full playthrough by taps
+    npm test           # rules, the quick set
+    SLOW=1 npm test    # whole campaigns, takes minutes
+    npm run e2e        # play by taps
     npm run build
 
-`src/sim` holds the rules, `src/world2` the 3D view, `src/ui` the interface. `src/types.ts` and `src/layout.ts` join them.
-The village and soldiers are drawn in code. The event paintings in `public/art` were made with an AI image model.
+`src/rts/sim` holds the rules, `src/rts/view` the painted map, `src/rts/ui` the interface. `src/rts/types.ts` joins them.
+The paintings in `public/iso` were made with an AI image model and cut into sprites by `tools/iso.mjs`.

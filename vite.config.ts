@@ -29,7 +29,7 @@ export default defineConfig({
       includeAssets: ['icon-180.png', 'icon.svg'],
       workbox: { globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'] },
       manifest: {
-        name: 'Casco', short_name: 'Casco', description: 'A village on Casco Bay, 1754.',
+        name: 'Boston, 1765 to 1777', short_name: 'Boston', description: 'Build Boston and win the Revolution.',
         display: 'standalone', orientation: 'portrait',
         theme_color: '#1b2736', background_color: '#1b2736',
         start_url: './', scope: './',
