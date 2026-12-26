@@ -32,7 +32,11 @@ export interface TownState {
   flags: Record<string, number>;
   phase: 'growing' | 'raid' | 'won';
   raidsLost: number;
+  /** work ordered before the stores could pay for it, started in turn as they fill */
+  orders?: WorkOrder[];
 }
+/** `at` is a plot id or 'stockade'; `type` is null for the stockade and for an upgrade */
+export interface WorkOrder { at: string; type: BuildingType | null }
 /** Permanent companies. They are improved, never multiplied. Max 3 in this age, 4 ever. */
 export interface CompanyRecord { id: string; name: string; captain: string; veteran: number }
 
@@ -107,6 +111,9 @@ export interface SimApi {
   pullDown(s: TownState, plotId: string): boolean;
   stockadeInfo(s: TownState): { level: 1 | 2; cost: Cost; ok: boolean; why?: string } | null;
   raiseStockade(s: TownState): boolean;
+  /** start the work now if it can be paid for, otherwise put it on the list; false if it can never be done here */
+  orderWork(s: TownState, order: WorkOrder): 'started' | 'waiting' | false;
+  cancelWork(s: TownState, at: string): void;
   choose(s: TownState, choice: 0 | 1): void;
   /** needs for calling the muster (player chooses when to face the raid) */
   readiness(s: TownState): { ok: boolean; needs: { text: string; done: boolean }[]; /** raid size words */ raid: string; forced: boolean };

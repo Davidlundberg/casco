@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import pkg from './package.json' with { type: 'json' };
 
 const CSP = [
   "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data: blob:",
@@ -17,6 +18,7 @@ const csp: Plugin = {
 
 export default defineConfig({
   base: './',
+  define: { __VERSION__: JSON.stringify(pkg.version) },
   test: { include: ['tests/sim/**/*.test.ts', 'tests/ui/**/*.test.ts'] },
   build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
   plugins: [

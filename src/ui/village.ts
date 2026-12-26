@@ -18,7 +18,8 @@ function seasonRing() {
   svg.append(arc);
   return { svg, arc };
 }
-const SPEEDS = { 0: ['pause', 'paused'], 1: ['play', 'normal'], 3: ['fast', 'triple'] } as const;
+/** the key shows what a tap will do, like any player: pause while time runs, play while it stands */
+const SPEEDS = { 0: ['play', 'Paused. Go on'], 1: ['pause', 'Time runs. Pause'], 3: ['pause', 'Time runs. Pause'] } as const;
 
 export function villageScreen(ctx: Ctx, onTitle: () => void, on: { command(c: Command): void; go(to: Target): void }): Screen {
   const ring = seasonRing();
@@ -37,9 +38,9 @@ export function villageScreen(ctx: Ctx, onTitle: () => void, on: { command(c: Co
 
   const goal = h('span', { class: 'words', role: 'status' });
   let to: Target = { open: 'build' };
-  const ribbon = btn([icon('resolve'), goal, icon('go')], () => on.go(to), { class: 'ribbon linen' });
+  const ribbon = btn([icon('resolve'), goal, icon('go')], () => (ctx.speed === 0 ? ctx.setSpeed(1) : on.go(to)), { class: 'ribbon linen' });
 
-  const speed = btn([], () => ctx.setSpeed(ctx.speed === 1 ? 3 : ctx.speed === 3 ? 0 : 1), { class: 'speed medal' });
+  const speed = btn([], () => ctx.setSpeed(ctx.speed === 0 ? 1 : 0), { class: 'speed medal' });
   let shown = -1;
 
   const command = (id: Command, name: string, art: IconName) => {
@@ -81,9 +82,11 @@ export function villageScreen(ctx: Ctx, onTitle: () => void, on: { command(c: Co
       if (!rates.hidden && (ratesLeft -= dt) <= 0) rates.hidden = true;
       if (shown !== ctx.speed) {
         shown = ctx.speed;
+        clock = 1; // the ribbon says at once whether time stands
         const [art, word] = SPEEDS[ctx.speed];
         speed.replaceChildren(icon(art));
-        setAttr(speed, 'aria-label', `Speed: ${word}. Change`);
+        setAttr(speed, 'aria-label', word);
+        el.classList.toggle('paused', ctx.speed === 0);
         setAttr(speed, 'data-speed', String(ctx.speed));
       }
       clock += dt;
@@ -97,7 +100,7 @@ export function villageScreen(ctx: Ctx, onTitle: () => void, on: { command(c: Co
       setAttr(muster.el, 'aria-disabled', String(s.phase === 'won'));
       const first = !ctx.prefs.villageGuideDone && s.phase === 'growing' && !s.plots.some((p) => p.building?.type === 'meetinghouse');
       build.el.classList.toggle('lead', first);
-      const next = first ? { text: 'Tap Build. Start with the meetinghouse.', to: { open: 'build', key: 'meetinghouse' } as Target } : goalFor(sim, s, ctx.repairCost);
+      const next = ctx.speed === 0 ? { text: 'Paused. Tap here to go on.', to } : first ? { text: 'Tap Build. Start with the meetinghouse.', to: { open: 'build', key: 'meetinghouse' } as Target } : goalFor(sim, s, ctx.repairCost);
       to = next.to;
       const words = next.text.replace(/(\d) more /g, '$1\u00a0more\u00a0'); // a count never parts from what it counts
       if (goal.textContent !== words) { setText(goal, words); setAttr(ribbon, 'aria-label', `Goal: ${next.text}`); }

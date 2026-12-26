@@ -55,6 +55,8 @@ export const sim: SimApi = {
     return Object.values(BUILDINGS).filter((d) => d.kind === kind && s.plots.filter((p) => p.building?.type === d.type).length < d.max)
       .map((d) => ({ type: d.type, cost: d.levels[1].cost, ok: can(s, d.levels[1].cost) }));
   },
+  orderWork(s, o) { return (o.at === 'stockade' ? sim.raiseStockade(s) : o.type ? sim.build(s, o.at, o.type) : sim.upgrade(s, o.at)) ? 'started' : false; },
+  cancelWork() {},
   build(s, id, type) {
     const c = BUILDINGS[type].levels[1].cost; if (!can(s, c)) return false; pay(s, c);
     plot(s, id).building = { type, level: 1, progress: 0, damaged: false };

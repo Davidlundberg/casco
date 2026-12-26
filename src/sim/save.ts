@@ -41,6 +41,10 @@ export function load(json: string): TownState | null {
     if (!valid(d)) return null;
     // a battle is not saved: an interrupted raid is called again
     if (d.phase === 'raid') d.phase = 'growing';
+    // orders are a convenience: anything odd is dropped rather than losing the village
+    if (d.orders !== undefined) d.orders = (Array.isArray(d.orders) ? d.orders : []).filter((o) => isObj(o)
+      && (o.at === 'stockade' || PLOTS.some((p) => p.id === o.at))
+      && (o.type === null || (typeof o.type === 'string' && Object.prototype.hasOwnProperty.call(BUILDINGS, o.type))));
     return d;
   } catch {
     return null;

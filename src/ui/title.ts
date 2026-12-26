@@ -15,6 +15,7 @@ export function titleScreen(hasSave: boolean, modals: Modals, on: { begin(): voi
       h('h1', {}, 'Casco'),
       h('p', { class: 'premise linen' }, 'A small English village on Casco Bay, 1754. The peace is failing. Build it up, then hold the line.')),
     h('footer', {}, actions,
-      h('p', { class: 'note' }, 'The village, its people and its raid are fictional, built on real events.')));
+      h('p', { class: 'note' }, 'The village, its people and its raid are fictional, built on real events.'),
+      h('p', { class: 'note' }, `Version ${__VERSION__}`)));
   return { el, update() {} };
 }

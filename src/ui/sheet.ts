@@ -95,37 +95,53 @@ export function createSheet(ctx: Ctx, modals: Modals): Sheet {
     render();
   }
 
+  /** a second tap must not press what the closing tray uncovers */
   let quietUntil = 0;
   addEventListener('click', (e) => { if (performance.now() < quietUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
   /** run an action; on success say so */
   function act(fn: () => boolean, done: string, fail: string, at: string | null) {
     if (fn()) {
       ctx.save(); ctx.toast(done);
-      // work begun: back to the whole village to see it go up. A second tap must not press what the tray uncovers.
-      if (at && done.endsWith('started.')) { quietUntil = performance.now() + 500; api.close(); return; }
       held = at;
       order = [];
     } else ctx.toast(fail);
     render(true);
   }
+  /** Never refuses for want of stores: what cannot be paid for yet is ordered, and starts by itself. */
+  function workAct(verb: string, name: string, at: string, type: BuildingType | null, info: { ok: boolean; cost: Cost; why?: string }): Act {
+    const { sim, s } = ctx;
+    if (s.orders?.some((o) => o.at === at && o.type === type)) {
+      return { verb: 'Cancel', label: `Cancel ${name}`, ok: true, why: '', style: 'iron', run: () => { sim.cancelWork(s, at); ctx.save(); ctx.toast(`${name} called off.`); render(true); } };
+    }
+    const poor = !!short(info.cost);
+    return {
+      verb, label: `${verb === 'Upgrade' ? 'Upgrade to' : 'Build'} ${name}`, ok: info.ok || poor, why: info.why ?? '', style: 'brass',
+      run: () => {
+        const got = sim.orderWork(s, { at, type });
+        if (!got) { ctx.toast(info.why || 'That cannot be built here yet.'); render(true); return; }
+        started();
+        if (ctx.speed === 0) ctx.setSpeed(1); // work was asked for, so time must run
+        ctx.save();
+        ctx.toast(got === 'started' ? `${name} started.` : `${name} ordered. Work starts as soon as the stores allow.`);
+        quietUntil = performance.now() + 500;
+        api.close();
+      },
+    };
+  }
   const started = () => { if (!ctx.prefs.villageGuideDone) { ctx.prefs.villageGuideDone = true; ctx.savePrefs(); } };
   const short = (c: Cost) => shortfall(ctx.sim, ctx.s, c);
 
   function buildAct(type: BuildingType, plot: string, ok: boolean, cost: Cost, why?: string): Act {
-    const name = ctx.sim.BUILDINGS[type].levels[1].name;
-    return {
-      verb: 'Build', label: `Build ${name}`, ok, why: short(cost) || why || '', style: 'brass',
-      run: () => act(() => { const done = ctx.sim.build(ctx.s, plot, type); if (done) started(); return done; }, `${name} started.`, 'That cannot be built here yet.', plot),
-    };
+    return workAct('Build', ctx.sim.BUILDINGS[type].levels[1].name, plot, type, { ok, cost, why });
   }
   function fromBuild(t: BuildTile): Choice {
-    const flag = t.needed ? { text: 'Needed', red: true } : undefined;
+    const flag = ctx.s.orders?.some((o) => o.at === t.plot && (o.type ?? 'stockade') === t.key) ? { text: 'Ordered', red: false } : t.needed ? { text: 'Needed', red: true } : undefined;
     if (t.key === 'stockade') {
       const info = ctx.sim.stockadeInfo(ctx.s)!;
       return {
         key: 'stockade', name: 'Stockade', art: { type: 'stockade', level: 1 }, at: 'stockade', flag, history: '',
         effect: 'Slows raiders and covers the rear line.', cost: info.cost, time: 25, poor: !info.ok,
-        acts: [{ verb: 'Build', label: 'Build Stockade', ok: info.ok, why: short(info.cost) || info.why || '', style: 'brass', run: () => act(() => { const done = ctx.sim.raiseStockade(ctx.s); if (done) started(); return done; }, 'Stockade started.', 'The stockade cannot be raised yet.', 'stockade') }],
+        acts: [workAct('Build', 'Stockade', 'stockade', null, info)],
       };
     }
     const def = ctx.sim.BUILDINGS[t.key]; const lv = def.levels[1];
@@ -151,7 +167,7 @@ export function createSheet(ctx: Ctx, modals: Modals): Sheet {
       if (t.state === 'done') return { ...base, effect: 'As strong as this age can make it.', cost: null, poor: false, acts: [] };
       return {
         ...base, effect: 'Add a gate and flankers: better cover.', cost: t.cost, poor: !t.affordable,
-        acts: [{ verb: 'Upgrade', label: `Upgrade to ${WALL[1]}`, ok: info!.ok, why: short(info!.cost) || info!.why || '', style: 'brass', run: () => act(() => sim.raiseStockade(s), 'Gate and flankers started.', 'The stockade cannot be raised yet.', 'stockade') }],
+        acts: [workAct('Upgrade', WALL[1], 'stockade', null, info!)],
       };
     }
     const type = t.type;
@@ -178,7 +194,7 @@ export function createSheet(ctx: Ctx, modals: Modals): Sheet {
     const up = sim.upgradeInfo(s, t.key)!;
     return {
       ...base, effect: `Upgrade: ${next.effect.charAt(0).toLowerCase()}${next.effect.slice(1)}`, cost: up.cost, time: next.buildSeconds, poor: !up.ok,
-      acts: [{ verb: 'Upgrade', label: `Upgrade to ${next.name}`, ok: up.ok, why: short(up.cost) || up.why || '', style: 'brass', run: () => act(() => sim.upgrade(s, t.key), `${next.name} started.`, 'It cannot be upgraded yet.', t.key) }, pull],
+      acts: [workAct('Upgrade', next.name, t.key, null, up), pull],
     };
   }
 
@@ -251,7 +267,7 @@ export function createSheet(ctx: Ctx, modals: Modals): Sheet {
     let wait = '';
     if (lack.some((r) => c.cost![r]! > sim.capacity(s))) wait = 'stores too small';
     else if (lack.some((r) => inc[r] <= 0)) wait = 'none coming in';
-    else if (lack.length) wait = `in about ${duration(Math.max(...lack.map((r) => ((c.cost![r]! - s.res[r]) / inc[r]) * 60)))}`;
+    else if (lack.length) wait = `starts in about ${duration(Math.max(...lack.map((r) => ((c.cost![r]! - s.res[r]) / inc[r]) * 60)))}`;
     return h('p', { class: 'costs' },
       ...RES.filter((r) => c.cost![r]).map((r) => h('span', { class: lack.includes(r) ? 'short' : '', 'aria-label': `${c.cost![r]} ${r}` }, icon(r), String(c.cost![r]))),
       lack.length ? h('span', { class: 'wait' }, wait) : c.time ? h('span', { class: 'wait' }, `takes ${duration(c.time)}`) : null);

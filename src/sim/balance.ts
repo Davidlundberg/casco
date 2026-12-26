@@ -7,7 +7,7 @@ export const FORCED_TIME = 17 * SEASON_SECONDS + 30;
 export const MAX_TOWN_DT = 5;
 export const MAX_COMPANIES = 3;
 
-export const START_RES: Record<Res, number> = { food: 35, timber: 45, coin: 20 };
+export const START_RES: Record<Res, number> = { food: 90, timber: 130, coin: 45 };
 export const BASE_INCOME: Record<Res, number> = { food: 12, timber: 29, coin: 13 };
 export const BASE_CAP = 150;
 export const STORAGE: Partial<Record<BuildingType, [number, number]>> = {

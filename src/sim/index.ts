@@ -4,7 +4,7 @@ import { EVENTS } from './events';
 import { canOrder, newBattle, order, tickBattle, volleyQuality } from './battle';
 import {
   battleMods, build, calendar, capacity, choose, income, newTown, options, pullDown, raiseStockade, readiness,
-  repair, stockadeInfo, tickTown, upgrade, upgradeInfo,
+  repair, stockadeInfo, orderWork, cancelWork, tickTown, upgrade, upgradeInfo,
 } from './town';
 import { load, save } from './save';
 
@@ -27,13 +27,13 @@ export function finishBattle(s: TownState, b: BattleState): void {
 
 export {
   SEASON_SECONDS, BUILDINGS, EVENTS, newTown, tickTown, calendar, income, capacity, options, build,
-  upgradeInfo, upgrade, repair, pullDown, stockadeInfo, raiseStockade, choose, readiness, battleMods,
+  upgradeInfo, upgrade, repair, pullDown, stockadeInfo, raiseStockade, orderWork, cancelWork, choose, readiness, battleMods,
   newBattle, tickBattle, canOrder, order, volleyQuality, save, load,
 };
 export { repairCost, raidScale, stockadeLevel, levelOf } from './town';
 
 export const sim: SimApi = {
   SEASON_SECONDS, BUILDINGS, EVENTS, newTown, tickTown, calendar, income, capacity, options, build,
-  upgradeInfo, upgrade, repair, pullDown, stockadeInfo, raiseStockade, choose, readiness, battleMods,
+  upgradeInfo, upgrade, repair, pullDown, stockadeInfo, raiseStockade, orderWork, cancelWork, choose, readiness, battleMods,
   newBattle, tickBattle, canOrder, order, volleyQuality, finishBattle, save, load,
 };

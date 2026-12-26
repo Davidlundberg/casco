@@ -18,7 +18,7 @@ export function createApp(sim: SimApi, world: World, canvas: HTMLCanvasElement, 
   const layer = h('div', { class: 'layer' });
   const toastEl = h('p', { class: 'toast', role: 'status' });
   const modals = createModals();
-  let toastLeft = 0;
+  let toastUntil = 0; // clock time, so a slow device does not hold the words longer
   let mode: Mode = 'title';
   let screen: Screen;
   let placing: ReturnType<typeof placementScreen> | null = null;
@@ -35,7 +35,7 @@ export function createApp(sim: SimApi, world: World, canvas: HTMLCanvasElement, 
     sim, repairCost, world, canvas, prefs: loadPrefs(),
     s: saved ?? sim.newTown(newSeed()), b: null, speed: 1,
     setSpeed(n) { ctx.speed = n; },
-    toast(text) { setText(toastEl, text); toastEl.classList.add('on'); toastLeft = 3; },
+    toast(text) { setText(toastEl, text); toastEl.classList.add('on'); toastUntil = performance.now() + 3000; },
     save() { if (started) saveTown(sim, ctx.s); },
     savePrefs() { savePrefs(ctx.prefs); },
   };
@@ -66,7 +66,7 @@ export function createApp(sim: SimApi, world: World, canvas: HTMLCanvasElement, 
     if (ctx.prefs.inBattle) {
       setBattleFlag(false);
       ctx.toast('The fight was broken off. You can call the muster again.');
-      toastLeft = 6;
+      toastUntil = performance.now() + 6000;
     }
   }
   function startOver() {
@@ -190,7 +190,7 @@ export function createApp(sim: SimApi, world: World, canvas: HTMLCanvasElement, 
   }
 
   function frame(dt: number) {
-    if (toastLeft > 0 && (toastLeft -= dt) <= 0) toastEl.classList.remove('on');
+    if (toastUntil && performance.now() >= toastUntil) { toastUntil = 0; toastEl.classList.remove('on'); }
     if (timeRuns() && ctx.speed > 0) stepTown(dt * ctx.speed);
     if (mode === 'village') {
       readyClock += dt;
@@ -240,5 +240,5 @@ export function createApp(sim: SimApi, world: World, canvas: HTMLCanvasElement, 
       },
     };
   }
-  return { frame, inPlay: () => started };
+  return { frame, canReload: () => !modals.open && sheet.el.hidden && (mode === 'title' || mode === 'village'), saveNow: () => ctx.save() };
 }

@@ -16,9 +16,9 @@ export interface ImproveTile { key: string; type: BuildingType | 'stockade'; lev
 const can = (s: TownState, c: Cost) => RES.every((r) => s.res[r] + 1e-9 >= (c[r] ?? 0));
 const count = (s: TownState, t: BuildingType) => s.plots.filter((p) => p.building?.type === t).length;
 
-/** the ground the game builds on: the first free plot of the right kind */
+/** the ground the game builds on: the first free plot of the right kind that nothing is ordered for */
 export function freePlot(s: TownState, kind: PlotKind): string | null {
-  return s.plots.find((p) => !p.building && PLOTS.find((q) => q.id === p.id)?.kind === kind)?.id ?? null;
+  return s.plots.find((p) => !p.building && !s.orders?.some((o) => o.at === p.id) && PLOTS.find((q) => q.id === p.id)?.kind === kind)?.id ?? null;
 }
 
 /** does the muster still wait on something of this kind that has not been started? */
@@ -35,7 +35,7 @@ export function buildTiles(sim: SimApi, s: TownState): BuildTile[] {
   const out: BuildTile[] = [];
   for (const def of Object.values(sim.BUILDINGS)) {
     if (count(s, def.type) >= def.max) continue;
-    const plot = freePlot(s, def.kind);
+    const plot = s.orders?.find((o) => o.type === def.type)?.at ?? freePlot(s, def.kind);
     const cost = def.levels[1].cost;
     out.push({ key: def.type, plot, cost, affordable: !!plot && can(s, cost), needed: needed(s, def.type) });
   }
@@ -87,8 +87,7 @@ export function stillShort(s: TownState, cost: Cost): string {
 
 interface Step extends Goal { waiting?: boolean; blocked?: boolean }
 const sentence = (s: TownState, text: string, cost: Cost | null) => {
-  const short = cost ? stillShort(s, cost) : '';
-  return short ? `${text} ${short}.` : text;
+  return cost && stillShort(s, cost) ? `${text} ${stillShort(s, cost)}.` : text;
 };
 
 /** the one thing to do about an unmet need of the muster; null if there is nothing to tap */
@@ -100,6 +99,7 @@ export function stepFor(sim: SimApi, s: TownState, need: string, repairCost?: Re
   };
   const raise = (key: BuildKey, text: string): Step => {
     const tile = buildTiles(sim, s).find((t) => t.key === key);
+    if (tile?.plot && s.orders?.some((o) => o.at === tile.plot)) return { text: `The ${key === 'homestead' ? 'second homestead' : key} is ordered. ${stillShort(s, tile.cost) || 'It starts next'}${stillShort(s, tile.cost) ? ' to come' : ''}.`, to: { open: 'build', key }, waiting: true };
     if (tile?.plot) return { text: sentence(s, text, tile.cost), to: { open: 'build', key } };
     // no ground left: point at something the village can spare
     const spare = s.plots.find((p) => p.building && !['homestead', 'meetinghouse'].includes(p.building.type)

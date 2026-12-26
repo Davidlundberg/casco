@@ -1,4 +1,4 @@
-import type { BattleMods, BuildingType, CompanyRecord, Cost, Level, PlotState, Res, Season, TownState } from '../types';
+import type { WorkOrder, BattleMods, BuildingType, CompanyRecord, Cost, Level, PlotState, Res, Season, TownState } from '../types';
 import { PLOTS } from '../layout';
 import {
   BASE_CAP, BASE_INCOME, BUILDINGS, CAPTAINS, FORCED_TIME, MAX_COMPANIES, MAX_TOWN_DT, MODS, RAID,
@@ -140,6 +140,7 @@ export function tickTown(s: TownState, dt: number): string[] {
       s.time += step;
       left -= step;
       clampRes(s);
+      runOrders(s);
     }
     if (due && s.time >= due.at - 1e-9) { s.pendingEvent = due.id; break; }
     if (step <= 0) break;
@@ -260,6 +261,38 @@ export function raiseStockade(s: TownState): boolean {
   pay(s, info.cost);
   s.stockade = { level: info.level, progress: 0 };
   return true;
+}
+
+const costOf = (s: TownState, o: WorkOrder): Cost | null => {
+  if (o.at === 'stockade') return stockadeInfo(s)?.cost ?? null;
+  if (o.type) return options(s, o.at).find((x) => x.type === o.type)?.cost ?? null;
+  return upgradeInfo(s, o.at)?.cost ?? null;
+};
+const start = (s: TownState, o: WorkOrder) => (o.at === 'stockade' ? raiseStockade(s) : o.type ? build(s, o.at, o.type) : upgrade(s, o.at));
+/** the first order on the list is paid for first, so a cheaper one behind it never eats its timber */
+function runOrders(s: TownState): void {
+  while (s.orders?.length) {
+    const o = s.orders[0]!;
+    const cost = costOf(s, o);
+    if (cost && !start(s, o)) return;
+    s.orders.shift();
+  }
+}
+export function orderWork(s: TownState, o: WorkOrder): 'started' | 'waiting' | false {
+  const cost = costOf(s, o);
+  if (!cost || s.phase === 'raid') return false;
+  if (RES.some((r) => (cost[r] ?? 0) > capacity(s))) return false;
+  if (o.type && s.plots.filter((p) => p.building?.type === o.type).length
+    + (s.orders ?? []).filter((x) => x.type === o.type && x.at !== o.at).length >= BUILDINGS[o.type].max) return false;
+  cancelWork(s, o.at);
+  if (!s.orders?.length && start(s, o)) return 'started';
+  // pressed by hand, so it goes to the front
+  s.orders = [o, ...(s.orders ?? [])];
+  runOrders(s);
+  return s.orders.includes(o) ? 'waiting' : 'started';
+}
+export function cancelWork(s: TownState, at: string): void {
+  if (s.orders) s.orders = s.orders.filter((x) => x.at !== at);
 }
 
 export function raidScale(s: TownState): number {

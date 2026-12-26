@@ -125,6 +125,35 @@ describe('town', () => {
     finish(s);
     expect(sim.stockadeInfo(s)).toBeNull();
   });
+  it('can raise the stockade as the very first thing, and after the meetinghouse too', () => {
+    const s = sim.newTown(1);
+    expect(sim.orderWork(s, { at: 'stockade', type: null })).toBe('started');
+    const t = sim.newTown(1);
+    expect(sim.orderWork(t, { at: 'g1', type: 'meetinghouse' })).toBe('started');
+    expect(sim.orderWork(t, { at: 'stockade', type: null })).toBe('started');
+  });
+  it('takes an order it cannot pay for yet and starts it by itself, also after a reload', () => {
+    const s = sim.newTown(1);
+    s.res = { food: 0, timber: 0, coin: 0 };
+    expect(sim.orderWork(s, { at: 'stockade', type: null })).toBe('waiting');
+    expect(s.stockade.level).toBe(0);
+    const t = sim.load(sim.save(s))!;
+    run(t, 150);
+    expect(t.stockade.level).toBe(1);
+    expect(t.orders).toEqual([]);
+  });
+  it('drops an order that can no longer be done, and one that is called off', () => {
+    const s = sim.newTown(1);
+    s.res = { food: 0, timber: 0, coin: 0 };
+    sim.orderWork(s, { at: 'g1', type: 'smithy' });
+    sim.orderWork(s, { at: 'stockade', type: null });
+    expect(s.orders!.map((o) => o.at)).toEqual(['stockade', 'g1']);
+    expect(sim.orderWork(s, { at: 'g3', type: 'smithy' })).toBe(false);
+    sim.cancelWork(s, 'stockade');
+    s.plots.find((p) => p.id === 'g1')!.building = { type: 'muster', level: 1, progress: 1, damaged: false };
+    sim.tickTown(s, 1);
+    expect(s.orders).toEqual([]);
+  });
   it('needs meetinghouse, stockade and two companies to call the muster', () => {
     const s = sim.newTown(1);
     expect(sim.readiness(s).ok).toBe(false);

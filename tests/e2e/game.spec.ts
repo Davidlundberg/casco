@@ -225,6 +225,36 @@ async function fight(page: Page, onClose: () => Promise<void>) {
   }
 }
 
+/** what an impatient player does first: Build, Stockade, Build. No clock is moved on. */
+const wantWall = async (page: Page) => {
+  await page.getByRole('button', { name: 'Build', exact: true }).tap();
+  await tray(page).locator('.tile[data-choice="stockade"]').tap();
+  await tray(page).getByRole('button', { name: 'Build Stockade' }).tap();
+};
+test('the stockade is raised by the first three taps', async ({ page }) => {
+  await page.goto('./?test=1');
+  await booted(page);
+  await tap(page, 'Begin');
+  await wantWall(page);
+  await expect(page.locator('.toast')).toContainText('Stockade started');
+  expect((await state(page)).stockade.level).toBe(1);
+  await expect.poll(async () => (await state(page)).stockade.progress, { timeout: 200_000 }).toBe(1);
+  await page.waitForTimeout(900);
+  await shot(page, 'first-wall');
+});
+test('an old village with empty stores and a stopped clock still gets its stockade', async ({ page }) => {
+  await page.goto('./?test=1');
+  await booted(page);
+  await tap(page, 'Begin');
+  await page.evaluate(() => { window.__casco.state.res = { food: 24, timber: 50, coin: 4 }; });
+  await tap(page, 'Time runs. Pause');
+  await expect(page.locator('.ribbon')).toContainText('Paused');
+  await wantWall(page);
+  await expect(page.locator('.toast')).toContainText('Stockade ordered');
+  await shot(page, 'ordered');
+  await expect.poll(async () => (await state(page)).stockade.level, { timeout: 200_000 }).toBe(1);
+});
+
 test('from Begin to the end screen by tapping', async ({ page }) => {
   await page.addInitScript(watchForDrags);
   await page.goto('./?test=1');

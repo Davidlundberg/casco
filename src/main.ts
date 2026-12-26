@@ -58,8 +58,19 @@ async function start() {
 
   const app = createApp(sim, world, canvas, ui, query.get('test') === '1', repairCost);
 
-  // A new version takes over on the next launch. The page is only reloaded if nothing has been started.
-  registerSW({ immediate: true, onNeedReload: () => { if (!app.inPlay()) location.reload(); } });
+  // A phone keeps the page alive for days, so a new version is looked for whenever the game comes to the front,
+  // and taken as soon as no battle is on: the village is saved first and carries on.
+  let stale = false;
+  registerSW({
+    immediate: true,
+    onNeedReload: () => { stale = true; },
+    onRegisteredSW: (_url, reg) => {
+      const look = () => { if (document.visibilityState === 'visible') reg?.update().catch(() => { /* offline */ }); };
+      document.addEventListener('visibilitychange', look);
+      setInterval(look, 10 * 60_000);
+    },
+  });
+  setInterval(() => { if (stale && app.canReload()) { stale = false; app.saveNow(); location.reload(); } }, 1000);
 
   // the title lettering stays up, with its progress line, until the world has been made
   const boot = document.querySelector('#boot');

@@ -10,7 +10,7 @@ Setting: a fictional English village on Casco Bay, Maine (then Massachusetts), 1
 - No troop spam: never more than 4 companies (3 in this age), no unit spawning, no dragging.
 
 ## Loop
-Season = 60 s at 1x. Spring 1754 to late summer 1758 = 18 seasons. Speeds: pause, 1x, 3x.
+Season = 60 s at 1x. Spring 1754 to late summer 1758 = 18 seasons. Time runs or is paused.
 Food, timber and coin flow in by themselves up to a storage cap. About every 40 s the player can afford something and must choose.
 Ten fixed plots: 5 green, 2 field, 1 stream, 2 shore. Green plots are the squeeze: the first homestead and the required meetinghouse leave 3 for homesteads 2 and 3, smithy, muster ground, garrison house, truckhouse. Pulling down refunds half.
 | building | max | does |
@@ -63,11 +63,11 @@ Interface
 - The world owns the screen: the interface covers at most 20% of the village view and 25% of battle. No full-width slabs.
 - Objects, not cards: carved dark walnut, wrought iron and worn brass, drawn with layered CSS/SVG textures, lit from the same side as the world. Illustrated icons (sheaf, squared log, silver dollar), not line icons.
 - Nothing may need hunting or dragging. The whole village is played by tapping what is on screen.
-- Village: slim resource plaque at top (icon + number; tap for rates), date medallion with a season ring that fills, speed as one button under it that cycles, and the goal ribbon.
+- Village: slim resource plaque at top (icon + number; tap for rates), date medallion with a season ring that fills, pause as one button under it (the ribbon says when time stands), and the goal ribbon.
 - Command bar along the foot, within the bottom 112 px: four round medallions with name tags, like the battle orders, at least 56 px. **Build**, **Improve**, **Troops**, **Muster**. Build and Improve carry a small brass count of what can be afforded now; Muster glows when ready. On the first launch Build has a pulsing ring.
 - Goal ribbon: never folds away. It says the next thing to do in plain words, with the cost still missing ("Build the stockade. 12 more timber."). Tapping it opens the right tray with the right tile picked, or the muster when all is ready.
 - Tray: along the bottom, at most 38% high, one row of picture tiles rendered from the real 3D models (the stockade is drawn), with arrow keys to reach tiles beyond the edge. Tap a tile for its one-line effect, cost in icons, wait and one button. History line behind a small "i".
-  - Build: every building still to be had, plus the stockade. What the muster needs comes first with a red "Needed" flag, then what can be paid for. The game picks the free ground and the camera frames it. With no ground of that kind the tile is greyed: "No open ground. Pull something down." Once work starts the tray closes and the whole village shows it going up.
+  - Build: every building still to be had, plus the stockade. What the muster needs comes first with a red "Needed" flag, then what can be paid for. The game picks the free ground and the camera frames it. Build never refuses for want of stores: what cannot be paid for yet is ordered and starts by itself, and the first stores pay for the stockade at once. With no ground of that kind the tile is greyed: "No open ground. Pull something down." Once work starts the tray closes and the whole village shows it going up.
   - Improve: everything standing. Burned first (Repair), then improvements that can be paid for, other improvements, work in hand with its progress, and the finished. Upgrade, Repair, Pull down.
   - Troops: one tile per company with captain and men, and up to three keys for what makes it better (its house, the smithy, the muster ground), each leading to its Build or Improve tile; plus a tile for the next company while there is room for one.
   - Tapping a plot or building in the world still opens the tray for that ground.
