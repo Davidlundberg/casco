@@ -79,7 +79,7 @@ export function endScreen(ctx: Ctx, g: Game, again: boolean, on: { carry(): void
     h('dl', { class: 'r-stats' }, ...stats.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v))])),
     won ? key('Carry on', on.carry, 'brass') : again ? key('Start the chapter again', on.retry, 'brass') : null,
     key('New game', on.fresh, won || again ? 'wood' : 'brass'),
-    h('p', { class: 'r-date' }, 'The people are invented; the times are not.'),
+    h('p', { class: 'r-date' }, 'Your townspeople and many of the fights are invented; the history on the cards is real.'),
   ] as (HTMLElement | null)[]).filter((e): e is HTMLElement => !!e), 'r-sheet', painting(won ? 'win' : 'loss'));
 }
 

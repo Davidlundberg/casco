@@ -22,6 +22,6 @@ export function titleScreen(ctx: Ctx, save: string | null, on: { resume(): void;
       btn('New game', fresh, { class: `key ${save === null ? 'brass' : 'wood'}` }),
       save === null ? null : btn('Chronicle', on.chronicle, { class: 'key wood' }),
       btn('Settings', on.settings, { class: 'key iron' }),
-      h('p', { class: 'r-note' }, 'The map is condensed. The people are invented; the times are not.'),
+      h('p', { class: 'r-note' }, 'The map is condensed. Your townspeople and many of the fights are invented; the history on the cards is real.'),
       h('p', { class: 'r-note' }, `Version ${__VERSION__}`)));
 }
