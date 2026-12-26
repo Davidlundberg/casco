@@ -27,7 +27,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: false,
       includeAssets: ['icon-180.png', 'icon.svg'],
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'] },
+      // without these two a new version waits until every old page is closed, which on a phone can be never
+      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'] },
       manifest: {
         name: 'Boston, 1765 to 1777', short_name: 'Boston', description: 'Build Boston and win the Revolution.',
         display: 'standalone', orientation: 'portrait',
