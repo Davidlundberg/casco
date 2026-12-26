@@ -1,7 +1,7 @@
-# Boston, 1765 to 1777
+# Boston, 1774
 
-A real-time strategy game for iPhone: build Boston, trade, spy and scout, and fight the American Revolution in fourteen chapters, from the stamped paper to Saratoga.
-Townspeople and many of the fights are invented and the map is condensed; dates and events follow the sources in `docs/HISTORY.md`.
+A turn-based strategy game for iPhone: run the Revolution from a map of New England, season by season, from autumn 1774 to spring 1776. Build up towns, win others over, raise a few armies and decide where they go.
+What comes of your choices is invented; what the game says happened follows the sources in `docs/HISTORY.md`.
 
 It runs in the browser, works offline once loaded, and keeps its save on the phone. It collects nothing.
 
@@ -12,5 +12,6 @@ It runs in the browser, works offline once loaded, and keeps its save on the pho
     npm run e2e        # play by taps
     npm run build
 
-`src/rts/sim` holds the rules, `src/rts/view` the painted map, `src/rts/ui` the interface. `src/rts/types.ts` joins them.
-The paintings in `public/iso` were made with an AI image model and cut into sprites by `tools/iso.mjs`.
+`src/war/sim` holds the rules (pure and seeded), `src/war/ui` the screens. `src/war/types.ts` joins them.
+The page is `index.html`; `war.html` only forwards to it.
+The paintings were made with an AI image model. The sheets in `public/iso` are packed by `tools/iso.mjs` into `src/war/ui/atlas.json`; the map, portraits and battlefields are in `public/war`.

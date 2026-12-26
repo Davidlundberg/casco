@@ -1,10 +1,10 @@
-// Painted sheets (art/src/iso) -> packed webp atlases (public/iso) + rects and anchors (src/rts/view/atlas.json).
+// Painted sheets (art/src/iso) -> packed webp atlases (public/iso) + rects and anchors (src/war/ui/atlas.json).
 // Run: node tools/iso.mjs (CHROME=/path/to/browser to use one already installed)
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 
 const src = new URL('../art/src/iso/', import.meta.url), out = new URL('../public/iso/', import.meta.url);
-const meta = new URL('../src/rts/view/atlas.json', import.meta.url);
+const meta = new URL('../src/war/ui/atlas.json', import.meta.url);
 mkdirSync(out, { recursive: true });
 for (const f of readdirSync(out)) rmSync(new URL(f, out));
 

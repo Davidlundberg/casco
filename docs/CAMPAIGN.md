@@ -1,6 +1,6 @@
 # Design: run the Revolution on a map
 
-Status: approved; step 1 is built in src/war (contract: src/war/types.ts) and published as war.html in v0.4.0, opened from the first button on the title. The earlier game stays beside it until this is clearly better. It would replace the villager-and-stockade core described in RTS.md.
+Status: step 1 is the game, built in src/war (contract: src/war/types.ts) and published as the main page in v0.5.0. The earlier town game was removed.
 
 ## The idea
 You lead the Patriot cause in New England. You build up towns, win other towns over, raise a few armies and decide where they go. The pressures are the real ones. What comes of them is yours.
@@ -78,8 +78,6 @@ The Stockbridge Mohicans, the Oneida and the Mohawk have their own aims and answ
 1. The map, seasons, towns and people, playable with plain battles. Judge it here.
 2. The battle for Boston at full size.
 3. Boston's own city view and building.
-
-Stop after step 1 if it is not clearly better than v0.3.1.
 
 ## Facts still to source before they appear on screen
 Washington's councils of war on attacking Boston; Hutchinson's sailing date; Warren's part and death; what each of the thirteen towns was known for; militia leaving at harvest.

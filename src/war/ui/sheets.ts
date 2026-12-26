@@ -190,7 +190,8 @@ export function titleCard(o: { saved: boolean; carry(): void; start(level: War['
     h('div', { class: 'w-titlebox wood nails' },
       o.saved ? btn('Carry on', o.carry, { class: 'key brass' }) : null,
       h('h2', {}, 'New game'),
-      h('div', { class: 'w-levels' }, level('Easy', 'easy'), level('Fair', 'fair'), level('Hard', 'hard'))));
+      h('div', { class: 'w-levels' }, level('Easy', 'easy'), level('Fair', 'fair'), level('Hard', 'hard')),
+      h('small', { class: 'w-version' }, `Version ${__VERSION__}`)));
 }
 
 /* ---------- battle ---------- */

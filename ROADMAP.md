@@ -1,5 +1,5 @@
 # Casco roadmap
-Boston from town to city, 1765 to 1777, and the Revolution run from a map. Spec: docs/SPEC.md.
+The Revolution run from a map of New England. Spec: docs/SPEC.md.
 
 ## Now
 - v0.1 (2026-12-25): age one (1754 to 1758) and one battle, playable from a link on iPhone. Built and tested in browsers at iPhone sizes; not yet tried on a real iPhone.
@@ -12,10 +12,12 @@ Boston from town to city, 1765 to 1777, and the Revolution run from a map. Spec:
 
 - v0.4.0 (2026-12-26): a second game beside the first, opened from the top button on the title: The Revolution, 1774. You lead the cause across New England by seasons, autumn 1774 to spring 1776: thirteen named towns on one painted map that changes with the season, six real people to send (Adams, Hancock, Revere, Warren, Knox, Washington), with Gage and Hutchinson against you, at most four armies, envoys who open trade and win towns over, building in any town, and battles at Concord, the hill above Charlestown, Ticonderoga and Boston that can be fought, avoided or lost. After each one a card sets what you did beside what really happened. Design: docs/CAMPAIGN.md. Played to the end by taps and by random tapping in browsers at iPhone sizes, and a phone holding v0.3.1 was rehearsed taking this version; not yet tried on a real iPhone.
 
+- v0.5.0 (2026-12-26): the campaign is the game. The main page opens straight into The Revolution, 1774; the 1765 town game and its code are removed, and the address the campaign was first tried at forwards to the main page. A saved war carries over. The title shows the version. A phone holding v0.4.0 was rehearsed taking this version in both browser engines; not yet tried on a real iPhone.
+
 ## Next
-- What the first real playthrough of the campaign on an iPhone brings up. If it is clearly the better game, it becomes the game and the 1765 town is retired.
-- Step 2: the fight for Boston as a live battle of several hundred men.
-- Step 3: Boston as a city you build, street by street.
+- From the first real playthrough: the goal is not told and there is one way to win. Design before code: the goal on screen from the start, more than one way to win (arms, squeezing the garrison, politics), a war the player chooses to start, spies and sabotage as orders, money and influence that matter, more movement and building, and an earlier start.
+- The fight for Boston as a live battle of several hundred men.
+- Boston as a city you build, street by street.
 
 ## Later
 - Yorktown, 1781. Sound. Native iPhone wrapper.

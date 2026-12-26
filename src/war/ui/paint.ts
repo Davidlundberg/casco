@@ -1,10 +1,10 @@
-/** The painted pieces of the older game's sheets (public/iso), used on the map and the battlefields. */
-import { loadArt, put, type Art } from '../../rts/view/atlas';
+/** The painted pieces of the sheets in public/iso, used on the map and the battlefields. */
+import { loadArt, put, type Art } from './atlas';
 
 let art: Art | null = null;
 let asked: Promise<void> | null = null;
 export function loadPaint(): Promise<void> {
-  return (asked ??= loadArt(() => {}).then((a) => { art = a; }, (e) => console.warn('painted sheets not loaded', e)));
+  return (asked ??= loadArt().then((a) => { art = a; }, (e) => console.warn('painted sheets not loaded', e)));
 }
 
 /** null until the sheet that holds it has arrived (some follow the first ones) */

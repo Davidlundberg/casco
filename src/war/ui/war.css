@@ -201,6 +201,7 @@ h3 { font-size: 17px; color: var(--gold); margin-top: 6px; }
 .w-title header p { font-size: 20px; }
 .w-titlebox { display: grid; gap: 10px; padding: 14px; text-align: center; }
 .w-levels { display: flex; gap: 8px; }
+.w-version { font-size: 16px; color: var(--gold); }
 .w-levels .key { flex: 1; font-weight: 700; }
 
 .w-toast { position: absolute; left: 14px; right: 14px; top: calc(var(--sat) + 90px); z-index: 9; padding: 12px 14px; text-align: center; font-size: 18px; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .18s, visibility .18s; border-color: var(--red); border-width: 2px; }

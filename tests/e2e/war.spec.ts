@@ -1,7 +1,7 @@
 /** The campaign screens on the built page, driven by taps on what is visible. Pictures go to .qa-screenshots/war3-*.png. */
 import { expect, test, type Page } from '@playwright/test';
 
-const URL_ = 'war.html?test=1&seed=7';
+const URL_ = './?test=1&seed=7';
 
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -396,4 +396,11 @@ test('names stand clear of their pins when the lettering arrives late', async ({
   });
   expect(gap).toBeGreaterThan(6);
   await context.close();
+});
+
+test('the address the campaign was first tried at forwards to the game', async ({ page }) => {
+  await page.goto('war.html');
+  await expect(page.locator('[data-level="fair"]')).toBeVisible();
+  expect(new URL(page.url()).pathname.endsWith('war.html')).toBe(false);
+  await expect(page.locator('.w-version')).toHaveText(/^Version \d/);
 });
