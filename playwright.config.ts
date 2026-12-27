@@ -12,7 +12,9 @@ function cached(rel: string) {
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 1_500_000,
-  workers: 1,
+  // every test opens its own page, so tests in one file can run side by side; CI machines are small
+  fullyParallel: true,
+  workers: process.env.CI ? 1 : 5,
   use: { baseURL: 'http://localhost:8798/', deviceScaleFactor: 2, isMobile: true, hasTouch: true, actionTimeout: 60_000 },
   webServer: { command: 'npx vite build && npx vite preview --port 8798 --strictPort', url: 'http://localhost:8798/', reuseExistingServer: false, timeout: 120_000 },
   projects: [

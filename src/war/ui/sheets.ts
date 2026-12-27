@@ -350,6 +350,7 @@ export function titleCard(o: { saved: boolean; carry(): void; start(level: War['
       o.saved ? btn('Continue', o.carry, { class: 'key brass' }) : null,
       h('h2', {}, 'New game'),
       h('div', { class: 'w-levels' }, level('Easy', 'easy'), level('Fair', 'fair'), level('Hard', 'hard')),
+      h('a', { href: './roads.html', class: 'key iron', 'data-roads': true }, 'Try the new map game (1774)'),
       h('small', { class: 'w-version' }, `Version ${__VERSION__}`)));
 }
 

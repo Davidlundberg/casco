@@ -125,6 +125,7 @@ Date: 18-19 April 1775. Place: Boston to Concord.
 What happened:
 - V Revere was one of about thirty, chiefly mechanics, who watched the troops by night. Dawes went by land, Revere by water; lanterns in the North Church steeple warned Charlestown. https://www.masshist.org/objects/cabinet/april2002/reveretranscription.htm
 - V Eight colonists died and ten were wounded at Lexington; a larger force drove the regulars back at Concord's North Bridge and pursued them. About 20,000 provincials then besieged Boston. https://www.masshist.org/revolution/lexington.php
+- V About 700 regulars marched from Boston under Lt Col Francis Smith; about 1,000 more came out under Lord Percy and met them at Lexington on the way back, some 1,700 in all that day. https://www.nps.gov/mima/learn/historyculture/april-19-1775.htm
 Body: Boats are launching on the Common side. The regulars mean to march on Concord. Riders must get word out, and every man with a fowling piece must be on the road by morning.
 Player can: carry the alarm, move stores, lay the company along the road.
 - Ride with the alarm -> Towns are awake before the column arrives.
