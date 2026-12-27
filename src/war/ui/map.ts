@@ -101,6 +101,8 @@ export interface MapView {
   light(town: TownId | null): void;
   /** bring places into view; `below` is the height of a panel that will cover the foot */
   look(towns: TownId[], below?: number): void;
+  /** keep the opening view, but raise it just enough that this town clears a bar `below` high */
+  reveal(town: TownId, below: number): void;
   march(army: MapArmy, from: TownId, to: TownId, ms: number): void;
   ride(who: Person, to: TownId, ms: number): void;
   /** a piece sets off along the road; `piece` is 'a:' or 'p:' and its id */
@@ -121,7 +123,7 @@ export function createMap(on: { town(id: TownId): void; piece(piece: string): vo
   const marks = h('div', { class: 'w-marks' });
   const el = h('div', { class: 'w-map', role: 'application', 'aria-label': 'Map of New England' }, land, lines, marks);
 
-  let W = 0, H = 0, freeTop = 0, freeBottom = 0, head = 0, slack = 0;
+  let W = 0, H = 0, freeTop = 0, freeBottom = 0, head = 0, slack = 0, lift = 0;
   const cam: Cam = { s: .55, x: 0, y: 0 };
   let openCam: Cam = { ...cam };
   let goal: Cam | null = null;
@@ -144,7 +146,7 @@ export function createMap(on: { town(id: TownId): void; piece(piece: string): vo
     c.s = Math.min(Math.max(MAX_SCALE, minScale()), Math.max(minScale(), c.s));
     c.x = Math.min(0, Math.max(W - MW * c.s, c.x));
     // the sheet may start below the top bar, on the wood it lies on
-    c.y = Math.min(slack ? head : freeTop, Math.max(H - MH * c.s - slack, c.y));
+    c.y = Math.min(slack ? head : freeTop, Math.max(H - MH * c.s - Math.max(slack, lift), c.y));
     return c;
   }
   function measure() {
@@ -761,6 +763,7 @@ export function createMap(on: { town(id: TownId): void; piece(piece: string): vo
     opening(animate) {
       measure();
       slack = 0;
+      lift = 0;
       const was = openCam;
       openCam = openingCam();
       if (Math.abs(was.s - openCam.s) > .001 || Math.abs(was.x - openCam.x) + Math.abs(was.y - openCam.y) > 2) arrange();
@@ -780,6 +783,17 @@ export function createMap(on: { town(id: TownId): void; piece(piece: string): vo
       // the name stands to one side of the pin, so the pin is put a little to the other
       const side = ids.length === 1 ? SPOTS[ids[0]]?.label[0] : undefined;
       aim({ s, x: W / 2 - mx * s + (side === 'left' ? 50 : side === 'right' ? -50 : 0), y: mid - my * s }, true);
+    },
+    reveal(id, below) {
+      measure();
+      const t = towns.get(id)?.t;
+      if (!t?.at) return;
+      const c = { ...openCam }, room = H - below - 44, y = t.at.y * MH * c.s;
+      if (c.y + y <= room) return;
+      lift = below;
+      c.y = room - y;
+      aim(c, true);
+      dirty = true;
     },
     march(a, from, to, ms) {
       let item = armies.get(a.id);

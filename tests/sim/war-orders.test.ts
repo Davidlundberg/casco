@@ -176,7 +176,7 @@ describe('secret work', () => {
       const w = fresh(seed);
       w.people.church.side = 'crown';
       const c = find(sim.choices(w, 'salem'), 'sabotage|salem|cargo');
-      stated = chance[c.risk!.replace(/ they are caught$/, '')]!;
+      stated = chance[c.risk!.replace(/ they are caught.*$/, '')]!;
       expect(stated).toBeGreaterThan(0);
       must(sim.give(w, c.key));
       const secret = sim.play(w).find((b) => b.kind === 'secret');
@@ -189,7 +189,7 @@ describe('secret work', () => {
 
   it('is safer with a ring of eyes', () => {
     const w = fresh();
-    const risk = (): number => chance[find(sim.choices(w, 'salem'), 'sabotage|salem|cargo').risk!.replace(/ they are caught$/, '')]!;
+    const risk = (): number => chance[find(sim.choices(w, 'salem'), 'sabotage|salem|cargo').risk!.replace(/ they are caught.*$/, '')]!;
     const bare = risk();
     w.towns.salem.spy = true;
     expect(risk()).toBeLessThan(bare);

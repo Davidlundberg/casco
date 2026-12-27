@@ -676,3 +676,24 @@ test('the address the campaign was first tried at forwards to the game', async (
   expect(new URL(page.url()).pathname.endsWith('war.html')).toBe(false);
   await expect(page.locator('.w-version')).toHaveText(/^Version \d/);
 });
+
+test('a suggested town far down the map is brought out from under the piece bar', async ({ page }) => {
+  await start(page);
+  // the rules send people south only now and then, so a southern suggestion is put in their mouth
+  const pick = await page.evaluate(() => {
+    const { w, sim } = (window as any).__war;
+    const c = sim.choices(w, 'providence').find((x: any) => x.person && !x.blocked);
+    if (c) sim.hint = () => ({ text: 'Go to Providence.', town: 'providence', key: c.key, road: 'union' });
+    return c ? (c.person as string) : null;
+  });
+  expect(pick).not.toBeNull();
+  await page.locator('[data-go="people"]').tap();
+  await back(page);
+  await page.locator(`.w-piece[data-person="${pick}"]`).tap();
+  await expect(page.locator('.w-pieceplate .w-pick')).toContainText('Tap Providence.');
+  await expect.poll(async () => {
+    const town = (await page.locator('.w-town[data-town="providence"]').boundingBox())!;
+    const bar = (await page.locator('.w-pieceplate').boundingBox())!;
+    return bar.y - (town.y + town.height);
+  }, { timeout: 4000 }).toBeGreaterThanOrEqual(0);
+});

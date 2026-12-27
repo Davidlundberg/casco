@@ -177,6 +177,10 @@ export function hint(w: War): { text: string; town: Choice['town']; key: string;
   const offer = (c: Choice): void => {
     if (c.blocked) return;
     if (!arming && (c.starts || c.does.includes('This may bring'))) return;
+    // once being caught means the Castle, the leaders are not risked, and nobody is sent on long odds
+    if ((c.kind === 'spy' || c.kind === 'sabotage') && c.risk && (w.war || w.temper >= 60)) {
+      if (c.person === 'adams' || c.person === 'hancock' || !/in ten|in five|in four|in three/.test(c.risk)) return;
+    }
     const s = peaceOrWar(w, c);
     // small matters are left to the player
     if (!s || s[0] < 36) return;

@@ -38,6 +38,8 @@ describe('the start', () => {
     expect(w.phase).toBe('end');
     expect(w.ending).toMatchObject({ id: 'goes-on', won: false });
     expect(w.ending!.roads).toHaveLength(3);
+    // an ending says how far each road got, never what to do next on it
+    expect(w.ending!.roads.join(' ')).not.toContain('Next:');
     expect(w.when.month).toBe(135);
     expect(w.when.year).toBe(1776);
     expect(sim.choices(w, 'boston').every((c) => c.blocked)).toBe(true);

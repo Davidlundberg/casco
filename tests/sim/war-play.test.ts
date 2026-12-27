@@ -198,3 +198,24 @@ describe('fewer orders, and they stand', () => {
     expect(sim.choices(w, key.town!).find((c) => c.key === key.key)!.person).toBe(key.person);
   });
 });
+
+describe('secret work once being caught means the Castle', () => {
+  it('says who would be taken, and the hint never risks Adams or Hancock or long odds', () => {
+    const w = atWar();
+    for (let i = 0; i < 12 && w.phase === 'orders'; i++) {
+      const all = Object.keys(w.towns).flatMap((t) => sim.choices(w, t as keyof War['towns']));
+      for (const c of all.filter((x) => (x.kind === 'spy' || x.kind === 'sabotage') && x.risk)) expect(c.risk).toContain(`${w.people[c.person!].name} is taken to the Castle`);
+      for (let n = 0; n < 9; n++) {
+        const h = sim.hint(w);
+        if (!h) break;
+        const c = (h.town ? sim.choices(w, h.town) : sim.abroad(w)).find((x) => x.key === h.key)!;
+        if (c.kind === 'spy' || c.kind === 'sabotage') {
+          expect(['adams', 'hancock']).not.toContain(c.person);
+          expect(c.risk).toMatch(/in ten|in five|in four|in three/);
+        }
+        if (sim.give(w, c.key)) break;
+      }
+      next(w);
+    }
+  });
+});

@@ -116,7 +116,9 @@ export function secretSpecs(w: War, town: TownId): Spec[] {
     const key = `${job.kind}|${town}|${job.id}`;
     const cool = `${job.kind}|${job.id}`;
     const cold = w.when.month < (h.cool[cool] ?? 0) ? 'Too soon to try that again.' : null;
-    const [, risk] = riskOf(w, town, job.base);
+    const [, odds] = riskOf(w, town, job.base);
+    // when being caught means arrest, the card says whose neck it is
+    const risk = w.war || w.temper >= 60 ? `${odds}, and ${w.people[who].name} is taken to the Castle` : odds;
     const barred = job.kind === 'spy' && job.id === 'ring' && !isOurs(w, town) && town !== 'boston' && town !== 'ticonderoga' ? `${TOWNS[town].name} is not friendly enough to hide your people.` : null;
     return [{
       key, kind: job.kind, group: 'Secret', title: job.title, does: job.does, cost: job.cost, town, person: who, road: job.road, risk,

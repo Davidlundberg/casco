@@ -77,7 +77,7 @@ describe('the hint and the choices', () => {
           expect(c.title, c.key).toBeTruthy();
           expect(c.does, c.key).toBeTruthy();
           expect(c.key).toMatch(/^(build|send|spy|sabotage|march|raise|drill|dig|attack|guard|escort)\|[a-z:]+\|[\w:-]+$/);
-          if (c.kind === 'spy' || c.kind === 'sabotage') expect(c.risk).toMatch(/they are caught$/);
+          if (c.kind === 'spy' || c.kind === 'sabotage') expect(c.risk).toMatch(/they are caught(, and .+ is taken to the Castle)?$/);
           const t = sim.load(sim.save(w))!;
           const err = sim.give(t, c.key);
           if (c.blocked) expect(err).toBe(c.blocked); else expect(err, c.key).toBeNull();

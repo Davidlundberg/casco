@@ -130,7 +130,9 @@ export function ending(w: War): Ending | null {
   const towns = ourTowns(w).length, men = ourMen(w), h = hid(w);
   const span = w.when.pace === 'month' ? 1 : 3;
   const [arms, purse, union] = roads(w) as [Road, Road, Road];
-  const said = [`By arms: ${arms.now}`, `By the purse: ${purse.now}`, `By union: ${union.now}`];
+  // the game is over: say how far each road got, not what to do next on it
+  const far = (r: Road) => { const at = r.now.indexOf('Next:'); return (at < 0 ? r.now : r.now.slice(0, at)).trim(); };
+  const said = [`By arms: ${far(arms)}`, `By the purse: ${far(purse)}`, `By union: ${far(union)}`];
   const tail = `${towns} towns stand with you, with ${fmt(men)} men under arms.`;
   const make = (id: Ending['id'], won: boolean, title: string, text: string, next: string): Ending => ({ id, won, title, text: `${text} ${tail}`, next, roads: said });
   if (arms.done) return make('arms', true, 'Boston is free', 'Your war drove the regulars out of Boston.', 'The rest of the continent is watching.');

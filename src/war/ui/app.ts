@@ -142,6 +142,8 @@ export function createApp(root: HTMLElement, sim: WarSim, opts: { seed?: number 
     open = null; asking = null; held = piece; aim = null; suggested = hint ?? hintFor(piece); unfolded = false;
     render();
     map.opening(true);
+    // the town the player is told to tap must not lie under the piece's bar
+    if (suggested?.town) map.reveal(suggested.town, dock.offsetHeight);
   }
   /** the rules' suggestion, when it is about this piece */
   function hintFor(piece: string): { town: TownId | null; key: string } | null {
@@ -149,7 +151,7 @@ export function createApp(root: HTMLElement, sim: WarSim, opts: { seed?: number 
     const c = hint && choiceAt(hint.town, hint.key);
     return c && pieceOf(c) === piece ? { town: hint!.town, key: hint!.key } : null;
   }
-  function putDown() { held = null; aim = null; suggested = null; asking = null; render(); }
+  function putDown() { held = null; aim = null; suggested = null; asking = null; render(); map.opening(true); }
   /** the piece in hand is pointed at a town */
   function pointAt(town: TownId) {
     if (!held || !w) return;
@@ -617,7 +619,9 @@ export function createApp(root: HTMLElement, sim: WarSim, opts: { seed?: number 
     const army = piece.startsWith('a:') ? war.armies.find((a) => a.id === piece.slice(2)) ?? null : null;
     if (!person && !army) { held = null; dock.replaceChildren(); return; }
     const all = optionsFor(piece);
-    const order = war.orders.find((o) => sent[o.key]?.piece === piece) ?? (piece.startsWith('a:') ? guardOrder(war, piece.slice(2)) : undefined) ?? null;
+    // a company standing guard that the suggestion wants moved shows where it can go, not its guard
+    const moving = !!suggested && !suggested.key.startsWith('guard|') && sim.hint(war)?.key === suggested.key;
+    const order = war.orders.find((o) => sent[o.key]?.piece === piece) ?? (piece.startsWith('a:') && !moving ? guardOrder(war, piece.slice(2)) : undefined) ?? null;
     const key = `${piece} ${aim}`;
     const scroll = key === barFor ? dock.querySelector('.w-list')?.scrollTop ?? 0 : 0;
     barFor = key;
