@@ -2,7 +2,7 @@
 import type { Beat, TownId, War } from '../types';
 import { MAX_ARMIES, TOWN_IDS } from './data';
 import {
-  addLean, addWill, backing, clamp, colonyWith, dial, garrison, garrisonSize, spiritCap, hid, isOurs, level, nameOf, newArmy, note, ourArmies, removeArmy, word,
+  addLean, addWill, backing, clamp, colonyWith, dial, garrison, garrisonSize, spiritCap, hid, isOurs, level, nameOf, newArmy, note, ourArmies, removeArmy, word, fmt,
 } from './lib';
 import { byGuns, firstShots, starved } from './mirrors';
 import { lines } from './odds';
@@ -17,7 +17,7 @@ export function landGarrison(w: War, beats: Beat[]): void {
   h.calm = 0;
   w.towns.boston.held = 'crown';
   for (const a of ourArmies(w)) if (a.at === 'boston') { a.at = 'cambridge'; word(beats, `${a.leader} draws his men out of Boston.`, 'cambridge'); }
-  beats.push({ kind: 'word', town: 'boston', text: `${men} regulars land to garrison Boston.` });
+  beats.push({ kind: 'word', town: 'boston', text: `${fmt(men)} regulars land to garrison Boston.` });
   note(w, 'Regulars came to garrison Boston.');
 }
 
@@ -30,7 +30,7 @@ export function startWar(w: War, where: TownId, beats: Beat[]): void {
   w.temper = Math.max(w.temper, 90);
   landGarrison(w, beats);
   const g = garrison(w)!, short = garrisonSize(w, w.temper) - g.men;
-  if (short > 0) { g.men += short; hid(w).garrisonStart += short; word(beats, `Ships bring ${short} more regulars into Boston.`, 'boston'); }
+  if (short > 0) { g.men += short; hid(w).garrisonStart += short; word(beats, `Ships bring ${fmt(short)} more regulars into Boston.`, 'boston'); }
   let men = TOWN_IDS.filter((id) => isOurs(w, id)).reduce((n, id) => n + 80 + w.towns[id].size * 60 + Math.max(0, w.towns[id].lean) + level(w, id, 'drill') * 120, 0);
   men += [0, 300, 600, 1000][level(w, 'boston', 'cellars')]! + [0, 200, 400, 600][level(w, 'concord', 'cellars')]!;
   men = Math.round(men * backing(w) / 100) * 100;
@@ -40,8 +40,8 @@ export function startWar(w: War, where: TownId, beats: Beat[]): void {
   host.men += men;
   host.at = 'cambridge';
   host.spirit = Math.min(spiritCap(w), Math.max(host.spirit, 70));
-  beats.push({ kind: 'stores', coin: 0, powder: 0, influence: 0, men, text: `The country turns out. ${men} men come in to Cambridge. ${colonyWith(w) < 5 ? 'Few colonies stand with you, so few come.' : 'Other colonies send men too.'}` });
-  note(w, `War began at ${nameOf(where)}. ${men} men turned out.`);
+  beats.push({ kind: 'stores', coin: 0, powder: 0, influence: 0, men, text: `The country turns out. ${fmt(men)} men come in to Cambridge. ${colonyWith(w) < 5 ? 'Few colonies stand with you, so few come.' : 'Other colonies send men too.'}` });
+  note(w, `War began at ${nameOf(where)}. ${fmt(men)} men turned out.`);
   firstShots(w, where);
 }
 
@@ -76,14 +76,21 @@ export function siege(w: War, beats: Beat[]): void {
   const men = lines(w).reduce((n, a) => n + a.men, 0);
   // those out with a column still count: a sortie does not lift the siege
   const all = g.men + (w.armies.find((a) => a.id === 'column')?.men ?? 0);
-  // as many men before the town as in it already pinches; many more starves it
-  if (men < all) return;
-  const tight = men >= all * 1.7;
-  // food still slips in by sea while the other colonies stand aside
-  const help = clamp(colonyWith(w) / 7, 0.15, 1);
-  const hungry = Math.round(g.men * dial(w).hunger * help * (tight ? (men >= all * 2.2 ? 1.6 : 1) : 0.4) * (1 + Math.min(4, hid(w).raids) * 0.15 + hid(w).ships.length * 0.2));
+  // outnumbered and with the roads held, they waste away: left alone, a siege wins in about a year
+  if (men < all * dial(w).hold) return;
+  const hungry = Math.min(g.men, Math.round(siegeLoss(w, men, all) / 10) * 10);
   g.men -= hungry;
   g.spirit = clamp(g.spirit - 5, 20, 100);
-  word(beats, `Boston is shut in. The regulars lose ${hungry} men to sickness and hunger.`, 'boston');
-  if (all - hungry < Math.max(1200, hid(w).garrisonStart * 0.25)) garrisonLeaves(w, 'hunger', beats);
+  addWill(w, -1);
+  word(beats, `Boston is shut in. The regulars lose ${fmt(hungry)} men to sickness and hunger.`, 'boston');
+  if (all - hungry < siegeFloor(w)) garrisonLeaves(w, 'hunger', beats);
 }
+
+/** what the regulars lose in a month shut in by `men` */
+export function siegeLoss(w: War, men: number, all: number): number {
+  // food slips in by sea while the other colonies stand aside
+  const help = clamp(colonyWith(w) / 6, 0.7, 1);
+  return hid(w).garrisonStart * dial(w).hunger * help * (men >= all * 1.7 ? 1.3 : 1) * (1 + Math.min(4, hid(w).raids) * 0.15 + hid(w).ships.length * 0.2);
+}
+/** below this many they give up the town */
+export const siegeFloor = (w: War): number => Math.max(1200, hid(w).garrisonStart * 0.3);

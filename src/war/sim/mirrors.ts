@@ -1,7 +1,7 @@
 /** Your war beside what happened. `happened` is taken from docs/HISTORY.md only. */
 import type { Battle, Mirror, War } from '../types';
 import { HAPPENED } from './history';
-import { hid, nameOf, ourMen } from './lib';
+import { fmt, hid, nameOf, ourMen } from './lib';
 import { monthIndex } from './time';
 
 export function pushMirror(w: War, m: Mirror): void {
@@ -26,7 +26,7 @@ export function afterStorm(w: War, b: Battle, won: boolean): void {
   if (!won) return;
   const lost = b.us.start - b.us.men;
   pushMirror(w, {
-    id: 'freed', title: 'You stormed Boston', yours: `${b.us.start} men went in from Cambridge. The regulars gave up the Neck. You lost ${lost} men.`,
+    id: 'freed', title: 'You stormed Boston', yours: `${fmt(b.us.start)} men went in from Cambridge. The regulars gave up the Neck. You lost ${fmt(lost)} men.`,
     follows: 'The regulars take to their ships.', happened: HAPPENED.stormed, same: false,
   });
 }

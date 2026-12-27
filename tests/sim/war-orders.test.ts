@@ -215,13 +215,14 @@ describe('armies', () => {
 
   it('marches two roads in a season and one in a month', () => {
     const w = fresh();
-    const far = (): boolean => sim.choices(w, 'salem').some((c) => c.key === 'march|salem|ward');
+    const far = (): boolean => sim.choices(w, 'salem').some((c) => c.key === 'march|salem|ward' && !c.blocked);
     expect(far()).toBe(true);
     w.temper = 90;
     next(w);
     expect(w.when.pace).toBe('month');
     w.armies.find((a) => a.id === 'ward')!.at = 'cambridge';
     expect(far()).toBe(false);
+    expect(sim.choices(w, 'salem').find((c) => c.key === 'march|salem|ward')!.blocked).toBe("Too far. Ward's men can go one town along the roads in a turn.");
   });
 
   it('has companies at the start with useful things to do in peace', () => {

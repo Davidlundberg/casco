@@ -293,7 +293,7 @@ export function askCard(o: { title: string; risk: string; starts: boolean; yes()
     h('h1', {}, `${o.title}?`),
     o.risk ? h('p', { class: 'w-risk' }, ...warned(o.risk)) : null,
     o.starts ? h('p', {}, 'This begins the war. There is no going back.') : null,
-    btn(o.starts ? 'Begin the war' : 'Go', o.yes, { class: 'key iron', 'data-go': o.starts ? 'begin' : 'go' }), btn('Not yet', o.no, { class: 'key brass', 'data-go': 'notyet' })));
+    btn(o.starts ? 'Begin the war' : 'Go', o.yes, { class: 'key brass', 'data-go': o.starts ? 'begin' : 'go' }), btn('Not yet', o.no, { class: 'key iron', 'data-go': 'notyet' })));
 }
 
 export function newsCard(o: { news: News; when: Turn; by: Person | null; rumour: string; choose(key: string): void }) {
@@ -364,7 +364,10 @@ export function battleSheet(o: { battle: Battle; field: HTMLElement; order(t: Ta
     bar(f.men, f.start, cls),
     h('span', {}, `spirit ${Math.round(f.spirit)}${f.dug ? ', dug in' : ''}`),
     bar(f.spirit, 100, 'spirit'));
-  const lines = h('div', { class: 'w-told linen' }, ...(b.told.length ? b.told.slice(-3) : [cap(b.ground)]).map((t) => h('p', {}, told(t))));
+  const grey = !b.over && b.orders.some((t) => (t.id === 'volley' || t.id === 'charge') && t.blocked);
+  const powder = grey ? [...b.told].reverse().find((t) => /powder/i.test(t)) : undefined;
+  const rest = b.told.filter((t) => t !== powder);
+  const lines = h('div', { class: 'w-told linen' }, ...(rest.length ? rest.slice(-3) : [cap(b.ground)]).map((t) => h('p', {}, told(t))));
   const orders = b.over
     ? h('div', { class: 'w-over linen' }, h('p', {}, told(b.over.text)), btn('Go on', o.go, { class: 'key brass' }))
     : h('div', { class: 'w-tactics' }, ...b.orders.map((t) => btn([h('b', {}, t.title), h('span', { class: t.blocked ? 'w-why' : '' }, t.blocked ?? t.does)],
@@ -372,5 +375,5 @@ export function battleSheet(o: { battle: Battle; field: HTMLElement; order(t: Ta
   return h('div', { class: 'w-scrim w-battle' }, h('section', { class: 'w-field-panel wood nails', role: 'dialog', 'aria-label': b.title },
     h('header', {}, h('h2', {}, b.title), h('p', { class: 'w-gold' }, b.over ? `Over after ${b.round} ${b.round === 1 ? 'round' : 'rounds'}. Against ${b.them.leader}` : `Round ${b.round}. Against ${b.them.leader}`)),
     h('div', { class: 'w-forces' }, army(b.us, 'us', 'Yours'), army(b.them, 'them', 'Theirs')),
-    o.field, lines, orders));
+    o.field, lines, powder ? h('p', { class: 'w-powder linen' }, told(powder)) : null, orders));
 }

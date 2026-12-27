@@ -57,7 +57,6 @@ export interface Hidden {
   /** how long the chronicle was when the turn opened */
   lines: number;
   /** our side beat the regulars since the last fleet */
-  beaten: boolean;
   /** a port the general means to post men at, patrols out this turn, and whether London has pushed him yet */
   post: TownId | null;
   patrol: boolean;
@@ -184,6 +183,8 @@ export function distance(a: TownId, b: TownId): number {
 }
 export const reachOf = (p: PersonId): number => RIDERS[p] ?? WALK;
 export const canReach = (w: War, p: PersonId, town: TownId): boolean => distance(w.people[p].at ?? 'boston', town) <= reachOf(p);
+/** numbers of men carry thousands commas */
+export const fmt = (n: number): string => Math.round(n).toLocaleString('en-US');
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 export const inWords = (n: number): string => NUMBERS[n] ?? `${n}`;
 export const tooFar = (w: War, p: PersonId): string => `Too far. ${lastName(w, p)} can go ${inWords(reachOf(p))} towns along the roads in a turn.`;
@@ -196,6 +197,7 @@ export function speaker(w: War, by: PersonId | null): PersonId | null {
 }
 /** how a fight looks, said plainly */
 export function oddsSays(ours: number, theirs: number): string {
+  if (ours >= theirs * 2) return `You are ${ours >= theirs * 11 ? 'more than ten' : inWords(Math.floor(ours / Math.max(1, theirs)))} to one. This should work.`;
   if (ours >= theirs * 1.3) return 'You have the greater numbers. This should work.';
   if (ours >= theirs * 0.9) return 'The numbers are close. It could go either way.';
   if (ours >= theirs * 0.6) return 'They have more men. This will likely fail.';

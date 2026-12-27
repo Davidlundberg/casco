@@ -3,11 +3,13 @@ import type { Army, Beat, Tactic, TownId, War } from '../types';
 import { fightRound, theirTactic, type Force } from './battle';
 import { TOWNS } from './data';
 import {
-  addLean, addWill, garrison, hid, level, nameOf, note, ourArmies, rand, reach, removeArmy, word, type Fight,
+  fmt, addLean, addWill, garrison, hid, level, nameOf, note, ourArmies, rand, reach, removeArmy, word, type Fight,
 } from './lib';
 import { afterStorm, fort } from './mirrors';
 import { odds } from './odds';
 import { garrisonLeaves } from './war';
+
+const NO_POWDER = 'The powder is gone. Get more from a mill or by sea. Fall back to save your men.';
 
 export function startBattle(w: War, town: TownId, kind: Fight['kind'], attacker: Fight['attacker'], theirs: string, from: TownId, ours: string[], militia = 0): void {
   const enemy = w.armies.find((a) => a.id === theirs);
@@ -25,6 +27,7 @@ export function startBattle(w: War, town: TownId, kind: Fight['kind'], attacker:
     them: { army: enemy.id, leader: enemy.leader, men: enemy.men, start: enemy.men, spirit: lucky ? 55 : enemy.spirit, dug: kind === 'storm' ? !lucky : attacker === 'us' && enemy.dug },
     orders: [], told: [kind !== 'storm' ? 'The two sides are in sight.' : lucky ? 'The columns are on them before the lines are manned.' : 'The lines are manned and waiting for you.'], over: null,
   };
+  if (w.stores.powder < 1) w.battle.told.push(NO_POWDER);
   w.phase = 'battle';
   orders(w);
 }
@@ -65,6 +68,7 @@ export function tactic(w: War, t: Tactic): string | null {
   Object.assign(b.us, { men: nu.men, spirit: nu.spirit, dug: nu.dug });
   Object.assign(b.them, { men: nt.men, spirit: nt.spirit, dug: nt.dug });
   b.told.push(...r.told);
+  if (w.stores.powder < 1 && !r.over && !b.told.includes(NO_POWDER)) b.told.push(NO_POWDER);
   if (r.over) {
     const won = (r.over === 'att') === weAttack;
     const place = nameOf(b.town);
@@ -107,7 +111,7 @@ export function closeBattle(w: War, beats: Beat[]): void {
   enemy.men = b.them.men;
   enemy.spirit = Math.max(30, b.them.spirit);
   const t = w.towns[b.town];
-  if (won) { addWill(w, -(2 + lostThem / 300)); hid(w).beaten = true; }
+  if (won) addWill(w, -(2 + lostThem / 300));
   if (enemy.id === 'garrison') {
     if (won) { garrisonLeaves(w, f.kind === 'heights' ? 'guns' : 'storm', beats); if (f.kind === 'storm') afterStorm(w, b, true); }
     else if (f.kind === 'heights') for (const a of mine) a.guns = Math.round(a.guns / 2);
@@ -133,7 +137,7 @@ export function closeBattle(w: War, beats: Beat[]): void {
     word(beats, 'Joseph Warren is killed in the fighting.', b.town);
     note(w, `Joseph Warren fell at ${nameOf(b.town)}.`);
   }
-  const line = `${b.title}: ${won ? 'won' : 'lost'}. We lost ${lostUs} men, the regulars ${lostThem}.`;
+  const line = `${b.title}: ${won ? 'won' : 'lost'}. We lost ${fmt(lostUs)} men, the regulars ${fmt(lostThem)}.`;
   note(w, line);
   word(beats, line, b.town);
   w.battle = null;

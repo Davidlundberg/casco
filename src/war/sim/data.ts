@@ -124,10 +124,12 @@ export const LEVELS: Record<War['level'], {
   unionWill: number;
   /** how hard the news bites: London's will, the colonies, the temper */
   news: { will: number; colonies: number; temper: number };
-  /** the share of the regulars lost each month they are shut in */
+  /** the share of all the regulars sent that is lost each month they are shut in */
   hunger: number;
+  /** how many men for each regular it takes to shut them in */
+  hold: number;
 }> = {
-  easy: { coin: 18, powder: 10, influence: 9, warm: 1.15, sting: 1.1, might: 0.8, settle: 1.6, arrest: 0.3, riskStep: -1, recover: 1, drift: 0.06, boycott: 1, stubborn: 0.5, unionWill: 60, push: 0.35, fleet: 4000, most: 7000, news: { will: 0.3, colonies: 0.25, temper: 0.55 }, hunger: 0.04 },
-  fair: { coin: 13, powder: 7, influence: 6, warm: 0.85, sting: 1, might: 0.9, settle: 1.2, arrest: 0.45, riskStep: 0, recover: 2.2, drift: 0.03, boycott: 0.5, stubborn: 1, unionWill: 60, push: 0.55, fleet: 8000, most: 10500, news: { will: 0.18, colonies: 0.16, temper: 0.6 }, hunger: 0.012 },
-  hard: { coin: 10, powder: 5, influence: 4, warm: 0.7, sting: 1, might: 1.05, settle: 0.9, arrest: 0.6, riskStep: 0, recover: 3.6, drift: 0.035, boycott: 0.5, stubborn: 1, unionWill: 45, push: 0.55, fleet: 14000, most: 11500, news: { will: 0.15, colonies: 0.13, temper: 0.65 }, hunger: 0.016 },
+  easy: { coin: 18, powder: 10, influence: 9, warm: 1.15, sting: 1.1, might: 0.8, settle: 1.6, arrest: 0.3, riskStep: -1, recover: 1, drift: 0.06, boycott: 1, stubborn: 0.5, unionWill: 60, push: 0.35, fleet: 4000, most: 7000, news: { will: 0.3, colonies: 0.25, temper: 0.55 }, hunger: 0.06, hold: 1 },
+  fair: { coin: 13, powder: 7, influence: 6, warm: 0.85, sting: 1, might: 0.9, settle: 1.2, arrest: 0.45, riskStep: 0, recover: 2.2, drift: 0.03, boycott: 0.5, stubborn: 1, unionWill: 60, push: 0.55, fleet: 8000, most: 10500, news: { will: 0.18, colonies: 0.16, temper: 0.6 }, hunger: 0.052, hold: 1.3 },
+  hard: { coin: 10, powder: 5, influence: 4, warm: 0.7, sting: 1, might: 1.05, settle: 0.9, arrest: 0.6, riskStep: 0, recover: 3.6, drift: 0.035, boycott: 0.5, stubborn: 1, unionWill: 45, push: 0.55, fleet: 14000, most: 11500, news: { will: 0.15, colonies: 0.13, temper: 0.65 }, hunger: 0.042, hold: 1.85 },
 };

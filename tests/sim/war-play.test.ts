@@ -69,10 +69,39 @@ describe('war says what to do', () => {
     a.men = 900;
     w.armies.find((x) => x.id === 'garrison')!.men = 7200;
     const c = sim.choices(w, 'boston').find((x) => x.kind === 'attack')!;
-    expect(c.risk).toMatch(/to one\. This will fail\./);
+    expect(c.risk).toBe('This will likely fail.');
+    expect(c.does).toContain('900 against 7,200.');
+    expect(c.does).toContain('You need about 10,800 men or 8 guns. You have 900 and 0.');
     sim.undo(w, 'nothing');
     expect(w.roads[0]!.now).toContain('Next: ');
     expect(w.roads[0]!.now).toContain('To storm it you need about');
+  });
+
+  it('calls a great advantage good odds, with no warning', () => {
+    const w = atWar();
+    w.armies.find((x) => x.side === 'us')!.at = 'cambridge';
+    w.armies.find((x) => x.side === 'us')!.men = 7600;
+    w.armies.find((x) => x.id === 'garrison')!.men = 1200;
+    const c = sim.choices(w, 'boston').find((x) => x.kind === 'attack')!;
+    expect(c.risk).toBeFalsy();
+    expect(c.does).toContain('A fair chance. You are six to one. This should work.');
+  });
+
+  it('keeps every next step short', () => {
+    const w = atWar();
+    for (const r of w.roads) if (r.now.includes('Next: ')) expect(r.now.slice(r.now.indexOf('Next: ')).length).toBeLessThanOrEqual(44);
+  });
+
+  it('ends a war after three years at the latest', () => {
+    const w = atWar();
+    let months = 0;
+    for (; w.phase !== 'end' && months < 50; months++) {
+      w.towns.concord.lean = 80;
+      w.will = 90;
+      w.armies.find((x) => x.side === 'us')!.at = 'concord';
+      next(w);
+    }
+    expect(months).toBeLessThanOrEqual(36);
   });
 
   it('bounds what London can send on fair', () => {

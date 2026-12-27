@@ -1,7 +1,7 @@
 /** The regulars on the map short of war: detachments posted to ports, patrols, and a march the general is pushed into. */
 import type { Army, Beat, TownId, War } from '../types';
 import { TOWNS, TOWN_IDS } from './data';
-import { addLean, addTemper, addWill, amt, armiesAt, dial, garrison, hid, level, nameOf, newArmy, note, rand, removeArmy, sting, word } from './lib';
+import { fmt, addLean, addTemper, addWill, amt, armiesAt, dial, garrison, hid, level, nameOf, newArmy, note, rand, removeArmy, sting, word } from './lib';
 import { landGarrison } from './war';
 
 export const MOST_POSTS = 2;
@@ -80,7 +80,7 @@ export function movePosts(w: War, beats: Beat[]): void {
   const men = 200 + Math.round(w.temper / 25) * 50;
   newArmy(w, `post-${town}`, `The guard at ${nameOf(town)}`, 'a British captain', men, town, 70);
   h.cool[`post-${town}`] = w.when.month + 9;
-  beats.push({ kind: 'move', army: `post-${town}`, from: 'boston', to: town, text: `${men} regulars are posted at ${nameOf(town)}. Its trade stops.` });
+  beats.push({ kind: 'move', army: `post-${town}`, from: 'boston', to: town, text: `${fmt(men)} regulars are posted at ${nameOf(town)}. Its trade stops.` });
   addLean(w, town, -6, beats, `${nameOf(town)} is watched.`);
   note(w, `The regulars posted men at ${nameOf(town)}.`);
 }

@@ -467,7 +467,7 @@ h3 { font-size: 17px; color: var(--gold); margin-top: 6px; }
 @media (min-width: 390px) and (min-height: 750px) {
   :root { --plate: 94px; }
   .w-goal { gap: 3px; }
-  .w-next { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; line-height: 1.2; color: #ffd56a; font-weight: 700; }
+  .w-next { display: block; white-space: nowrap; font-size: 12px; line-height: 1.2; color: #ffd56a; font-weight: 700; }
   .w-next:empty { display: none; }
 }
 .w-temperline small { font-size: 12.5px; }
@@ -476,3 +476,8 @@ h3 { font-size: 17px; color: var(--gold); margin-top: 6px; }
 .w-policy.lit { border: 3px solid #ffd56a; box-shadow: 0 0 0 3px var(--gold), 0 0 14px 4px rgba(255, 200, 80, .6); }
 /* nothing may scroll the map's own box sideways: a focused or tapped thing off the edge would drag every name with it */
 html, body, #war, .w-map, .w-things { overflow: clip; }
+.w-suggest { flex: none; font-size: 14px; line-height: 1.25; color: #ffd56a; font-weight: 700; }
+.w-powder { flex: none; font-size: 15px; line-height: 1.25; padding: 6px 10px; border-radius: 5px; }
+.w-tick-sent { right: 0; bottom: 0; }
+.w-field-panel:has(.w-powder) .w-field { flex: 1 1 30%; }
+.w-powder { margin: 0; }

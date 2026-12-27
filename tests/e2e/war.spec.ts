@@ -396,6 +396,14 @@ test('an order that begins the war asks first, and the battle is fought', async 
   await page.waitForTimeout(400);
   await shot(page, '08-battle');
   await audit(page, 'battle after a round');
+  // out of powder: the greyed orders are explained in the rules' own words, above the buttons
+  await page.evaluate(() => { (window as any).__war.w.stores.powder = 0; });
+  const dig = page.locator('[data-tactic="dig"]:not(.blocked)');
+  if (await dig.count()) await dig.tap();
+  if (await get<boolean>(page, "!!w.battle && !w.battle.over && w.battle.told.some((t) => /powder/i.test(t)) && w.battle.orders.some((o) => (o.id === 'volley' || o.id === 'charge') && o.blocked)")) {
+    await expect(page.locator('.w-powder')).toContainText(/powder/i);
+    await audit(page, 'battle without powder');
+  }
 });
 
 test('a late war: grown towns are painted and nothing collides; then the ending', async ({ page }) => {
@@ -553,12 +561,36 @@ test('a suggestion to switch on the boycott opens the cause with that switch fra
   await back(page);
   await expect(page.locator('.w-hint')).toContainText('Switch on the boycott');
   await audit(page, 'the longest suggestion');
+  expect(await page.locator('.w-hint span').last().evaluate((e) => (e as HTMLElement).offsetHeight / parseFloat(getComputedStyle(e).lineHeight))).toBeLessThan(2.2);
   await page.locator('.w-hint').tap();
   const framed = page.locator('.w-policy.lit[data-policy="boycott"]');
   await expect(framed).toBeInViewport();
   await audit(page, 'the boycott, framed');
   await framed.tap();
   await expect(page.locator('[data-policy="boycott"]')).toHaveAttribute('aria-checked', 'true');
+});
+
+test('a piece tapped on the map is walked to the suggested town, and a far town says why not', async ({ page }) => {
+  await start(page);
+  const hint = await get<{ key: string; town: string }>(page, 'sim.hint(w)');
+  const who = await get<string>(page, `sim.choices(w, '${hint.town}').find((c) => c.key === '${hint.key}').person`);
+  await page.locator(`.w-piece[data-person="${who}"]`).tap();
+  await expect(page.locator('.w-pieceplate .w-pick')).toContainText(`Tap ${await get<string>(page, `w.towns.${hint.town}.name`)}.`);
+  await expect(page.locator(`.w-town.aim[data-town="${hint.town}"]`)).toHaveCount(1);
+  const far = await get<{ town: string; why: string } | null>(page, `Object.keys(w.towns).map((t) => { const l = sim.choices(w, t).filter((c) => c.person === '${who}'); return l.length && l.every((c) => c.blocked) ? { town: t, why: l[0].blocked } : null; }).find((x) => x) ?? null`);
+  if (far) {
+    await expect(page.locator(`.w-town.can[data-town="${far.town}"]`)).toHaveCount(0);
+    await page.locator(`.w-town[data-town="${far.town}"]`).tap();
+    await expect(page.locator('.w-pieceplate .w-why').first()).toContainText(far.why);
+  }
+});
+
+test('the goal plate tells the next step whole and opens the cause', async ({ page }) => {
+  await start(page);
+  const next = page.locator('.w-goal .w-next');
+  if (await next.isVisible()) expect(await next.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  await page.locator('.w-goal').tap();
+  await expect(page.locator('.w-cause-list')).toBeVisible();
 });
 
 /** where each painted town's name stands from its pin */

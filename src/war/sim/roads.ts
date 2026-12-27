@@ -2,8 +2,9 @@
 import type { Ending, Road, War } from '../types';
 import { FORCE_AT, TROOPS_AT, WAR_AT } from './crown';
 import { KNOX_FROM, SIZE_NAMES, TOWN_IDS } from './data';
-import { colonyWith, congressMet, dial, garrison, garrisonSize, hid, ourArmies, ourMen, ourTowns, warns } from './lib';
-import { LAST_MONTH, monthIndex } from './time';
+import { colonyWith, congressMet, dial, fmt, garrison, garrisonSize, hid, inWords, isOurs, nameOf, ourArmies, ourMen, ourTowns, sting, warns } from './lib';
+import { siegeFloor, siegeLoss } from './war';
+import { LAST_MONTH, monthIndex, share } from './time';
 import { lines } from './odds';
 import { forecast, policyOn } from './upkeep';
 
@@ -15,8 +16,8 @@ const POLICY_HEAT = [
 function temperSays(w: War): string {
   if (w.war) return 'Open war.';
   const size = garrisonSize(w, Math.max(TROOPS_AT, w.temper));
-  if (w.temper < TROOPS_AT) return garrison(w) ? 'Regulars stay in Boston, though the town is quieter.' : `Customs men and letters only. At ${TROOPS_AT} about ${size} regulars come; a hotter temper brings more.`;
-  if (w.temper < FORCE_AT) return garrison(w) ? `Regulars hold Boston. They watch and wait. At ${FORCE_AT} they may arrest and seize.` : `About ${size} regulars are being sent to Boston.`;
+  if (w.temper < TROOPS_AT) return garrison(w) ? 'Regulars stay in Boston, though the town is quieter.' : `Customs men and letters only. At ${TROOPS_AT} about ${fmt(size)} regulars come; a hotter temper brings more.`;
+  if (w.temper < FORCE_AT) return garrison(w) ? `Regulars hold Boston. They watch and wait. At ${FORCE_AT} they may arrest and seize.` : `About ${fmt(size)} regulars are being sent to Boston.`;
   return `The general may seize stores and arrest leaders. At ${WAR_AT} it is war.`;
 }
 
@@ -24,7 +25,7 @@ function willSays(w: War): string {
   const wears = [policyOn(w, 'boycott') && 'the boycott', garrison(w) && 'the cost of the garrison', w.war && 'the cost of the war'].filter((x): x is string => !!x);
   const list = wears.join(' and ');
   const wear = wears.length ? `${list[0]!.toUpperCase()}${list.slice(1)} ${wears.length > 1 ? 'wear' : 'wears'} it down.` : 'Boycotts, lost cargoes and Franklin wear it down. London gets its nerve back over time, faster with no boycott.';
-  const ships = w.will >= 70 ? 'London is firm: in war, more regulars sail each spring and after each defeat.'
+  const ships = w.will >= 70 ? 'London is firm: in the first year of a war, more regulars will sail.'
     : w.will >= 40 ? 'London wavers: fewer regulars will be sent.' : 'London is tiring: few more regulars will come.';
   return `${wear} ${ships}`;
 }
@@ -32,42 +33,55 @@ function willSays(w: War): string {
 const gunsOf = (w: War): number => ourArmies(w).reduce((n, a) => n + a.guns, 0);
 const drillOf = (w: War): number => Math.round(ourArmies(w).reduce((n, a) => n + a.drill * a.men, 0) / Math.max(1, ourMen(w)));
 
-/** the next thing to do by arms, in plain numbers */
+const enlistAt = (w: War): string => {
+  const a = ourArmies(w).filter((x) => isOurs(w, x.at) || x.at === 'boston').sort((x, y) => y.men - x.men)[0];
+  const price = w.war ? 6 : 4;
+  if (!a) return 'Next: call a new company to arms.';
+  if (w.stores.powder < 1) return 'Next: get powder from a mill or by sea.';
+  return w.stores.coin < price ? `Next: save ${price} coin, then enlist.` : `Next: enlist at ${nameOf(a.at)} (needs ${price} coin).`;
+};
+
+/** the next thing to do by arms: the sums first, then one short line */
 function byArms(w: War): string {
   const g = garrison(w), men = ourMen(w);
   const them = (g?.men ?? garrisonSize(w, Math.max(TROOPS_AT, w.temper))) + (w.armies.find((a) => a.id === 'column')?.men ?? 0);
   const storm = Math.ceil((them * 1.5) / 100) * 100;
-  if (!w.war) return `There is no war. You have ${men} men under arms, drilled to ${drillOf(w)}, with ${gunsOf(w)} guns. A war for Boston needs about ${storm} men. Next: enlist and drill, or win by another road.`;
+  if (!w.war) return `There is no war. You have ${fmt(men)} men under arms, drilled to ${drillOf(w)}, with ${gunsOf(w)} guns. A war for Boston needs about ${fmt(storm)} men. You can also win by another road. ${enlistAt(w)}`;
   const before = lines(w), L = before.reduce((n, a) => n + a.men, 0), G = before.reduce((n, a) => n + a.guns, 0);
   const D = Math.round(before.reduce((n, a) => n + a.drill * a.men, 0) / Math.max(1, L));
-  const next = !before.length ? 'march a company to Cambridge.'
-    : L < them ? 'enlist more men at Cambridge.'
-    : D < 40 ? 'drill the men in the lines.'
-    : G < 8 && L < storm ? 'get cannon, from Knox or through Hancock, or enlist more.'
-    : w.stores.powder < 4 ? 'get powder: build a mill, or buy it by sea through Hancock.'
-    : G >= 8 ? 'put your guns on the Heights.'
-    : L >= storm && colonyWith(w) >= 6 ? 'storm Boston.'
-    : colonyWith(w) < 6 ? 'bring six colonies over, or shut them in and wait.' : 'enlist more men, and let hunger work.';
-  return `${them} regulars hold Boston. To storm it you need about ${storm} drilled men, 4 powder and 6 colonies; you have ${L} before the town, drilled to ${D}. Or put 8 guns on the Heights (you have ${G}). Or shut them in with ${them} men or more and they go hungry. Next: ${next}`;
+  const hold = Math.ceil((them * dial(w).hold) / 100) * 100;
+  const shut = L >= them * dial(w).hold && !!g;
+  const months = shut ? Math.max(1, Math.ceil((them - siegeFloor(w)) / Math.max(1, siegeLoss(w, L, them)))) : 0;
+  const hunger = shut ? `They are shut in and starving: about ${months} more ${months === 1 ? 'month' : 'months'} if you hold.`
+    : `Hold the roads with ${fmt(hold)} men or more and they starve.`;
+  const next = !before.length ? 'Next: march a company to Cambridge.'
+    : w.stores.powder < 1 ? 'Next: get powder from a mill or by sea.'
+    : G >= 8 && shut ? 'Next: put your guns on the Heights.'
+    : L >= storm && D >= 40 && w.stores.powder >= 4 && colonyWith(w) >= 6 ? 'Next: storm Boston.'
+    : shut ? 'Next: hold the lines while they starve.'
+    : enlistAt(w);
+  return `${fmt(them)} regulars hold Boston. You have ${fmt(L)} before the town, drilled to ${D}, with ${G} guns. ${hunger} To storm it you need about ${fmt(storm)} drilled men, 4 powder and 6 colonies. Or put 8 guns on the Heights. ${next}`;
 }
 
 const nextColony = (w: War): string => w.colonies.filter((c) => !c.with).sort((a, b) => b.lean - a.lean)[0]?.name ?? '';
 const boycotting = (w: War): boolean => policyOn(w, 'boycott');
 
 function byPurse(w: War): string {
-  const next = !boycotting(w) ? 'switch on the boycott in The cause.'
-    : w.people.franklin.here && w.stores.influence >= 3 ? 'have Franklin argue our case in London.'
-    : 'pledge the merchants of a port, turn back a taxed cargo, or fit out an armed ship.';
-  return `London's will stands at ${Math.ceil(w.will)}. Next: ${next}`;
+  const next = !boycotting(w) ? 'Next: switch on the boycott.'
+    : w.people.franklin.here && w.stores.influence >= 3 ? 'Next: have Franklin argue in London.'
+    : 'Next: turn back a taxed cargo at a port.';
+  const boycott = dial(w).boycott * dial(w).sting * share(w), per = w.when.pace === 'month' ? 'month' : 'season';
+  const bites = boycott >= 0.75 ? `The boycott takes about ${Math.round(boycott)} a ${per}` : `The boycott takes about 1 every ${inWords(Math.round(1 / boycott))} ${per}s`;
+  return `London gives up at 0. It stands at ${Math.ceil(w.will)}. ${bites}; a turned-back cargo ${sting(w, 2)}; Franklin ${sting(w, 1)}. ${next}`;
 }
 
 function byUnion(w: War): string {
   const n = colonyWith(w), will = Math.ceil(w.will), to = nextColony(w), met = congressMet(w);
   const have = `${n} of 13 colonies stand with you. London's will is ${will}.`;
   const writer = w.people.jadams.held ? 'Samuel Adams' : 'John Adams';
-  if (!met) return `${have} No Congress has met. Six colonies bring one, from September 1774. Next: ${n < 6 || n < 13 ? `send ${writer} to write to ${to}.` : 'wait for it.'}`;
-  if (n < 13) return `${have} Next: send ${writer} to write to ${to}, or to speak in Congress.`;
-  return `${have} All are with you. Next: ${boycotting(w) ? 'wear London down until its will is under ' + dial(w).unionWill + '.' : 'switch on the boycott in The cause.'}`;
+  if (!met) return `${have} No Congress has met. Six colonies bring one, from September 1774. ${n < 13 ? `${writer} can write to them. Next: write to ${to}.` : 'Next: wait for a Congress.'}`;
+  if (n < 13) return `${have} ${writer} can write, or speak in Congress. Next: write to ${to}.`;
+  return `${have} All are with you. ${boycotting(w) ? `Next: bring London's will under ${dial(w).unionWill}.` : 'Next: switch on the boycott.'}`;
 }
 
 function roads(w: War): Road[] {
@@ -117,7 +131,7 @@ export function ending(w: War): Ending | null {
   const span = w.when.pace === 'month' ? 1 : 3;
   const [arms, purse, union] = roads(w) as [Road, Road, Road];
   const said = [`By arms: ${arms.now}`, `By the purse: ${purse.now}`, `By union: ${union.now}`];
-  const tail = `${towns} towns stand with you, with ${men} men under arms.`;
+  const tail = `${towns} towns stand with you, with ${fmt(men)} men under arms.`;
   const make = (id: Ending['id'], won: boolean, title: string, text: string, next: string): Ending => ({ id, won, title, text: `${text} ${tail}`, next, roads: said });
   if (arms.done) return make('arms', true, 'Boston is free', 'Your war drove the regulars out of Boston.', 'The rest of the continent is watching.');
   if (purse.done) return make('purse', true, 'London gives up', 'It cost more to hold you than it was worth. London has let go.', 'Now you must govern what you have won.');
@@ -132,7 +146,9 @@ export function ending(w: War): Ending | null {
     const why = taken ? 'Samuel Adams and John Hancock are both taken.' : spent ? 'The army has melted away.' : lost ? 'After two years your army is too small, and the other colonies stand aside.' : `Only ${towns} towns still stand with you.`;
     return make('broken', false, 'The cause is broken', why, 'Others may take it up another day.');
   }
-  if (w.when.month + span <= LAST_MONTH) return null;
+  // a war is judged after three years, and everything by December 1776
+  const long = w.war && w.when.month - h.warMonth >= 35;
+  if (!long && w.when.month + span <= LAST_MONTH) return null;
   const where = w.war && garrison(w) ? 'Boston is still theirs.' : 'Nothing is settled.';
-  return make('goes-on', false, 'The war goes on', `December 1776 has come with no road finished. ${where}`, 'Another year, and another try.');
+  return make('goes-on', false, 'The war goes on', `${long ? 'Three years of war have passed' : 'December 1776 has come'} with no road finished. ${where}`, 'Another year, and another try.');
 }

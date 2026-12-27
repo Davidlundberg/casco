@@ -32,7 +32,7 @@ export function create(seed: number, level: War['level']): War {
   const hidden: Hidden = {
     queue: [], beats: [], flags: [], seen: TOWN_IDS.filter((t) => TOWNS[t].lean >= 34).map((t) => `over:${t}`), pending: [], stage: 0,
     aim: { kind: 'watch', town: 'boston' }, fight: null, calm: 0, warMonth: -1, away: 0, warned: [], cool: {}, leaked: false, column: null, plan: '',
-    notices: [], envoys: {}, scouts: false, lost: 0, raids: 0, garrisonStart: 0, was: [0, 0, 0], carry: {}, mood: 1, lines: 0, beaten: false, post: null, patrol: false, pushed: false, ships: [], sent: 0, debt: 0, shown: null, standing: [], kept: [], tally: { arms: 0, purse: 0, union: 0 },
+    notices: [], envoys: {}, scouts: false, lost: 0, raids: 0, garrisonStart: 0, was: [0, 0, 0], carry: {}, mood: 1, lines: 0, post: null, patrol: false, pushed: false, ships: [], sent: 0, debt: 0, shown: null, standing: [], kept: [], tally: { arms: 0, purse: 0, union: 0 },
   };
   const w: War = {
     v: 2, seed: seed | 0, rng: (Math.imul(seed | 0, 0x9e3779b1) ^ 0x5bd1e995) | 0, level, when: turnAt(0, 0, false), phase: 'news',

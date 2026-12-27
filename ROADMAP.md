@@ -15,6 +15,7 @@ The Revolution run from a map of New England. Spec: docs/SPEC.md.
 - v0.5.0 (2026-12-26): the campaign is the game. The main page opens straight into The Revolution, 1774; the 1765 town game and its code are removed, and the address the campaign was first tried at forwards to the main page. A saved war carries over. The title shows the version. A phone holding v0.4.0 was rehearsed taking this version in both browser engines; not yet tried on a real iPhone.
 
 - v0.6.0 (2026-12-27): the long road. The game is now Boston, 1765: it starts in autumn 1765 and can run to December 1776, by seasons in peace and months in war. The goal is always on screen, with three roads to win: arms, the purse, union. War comes only by your doing, through the Crown's temper; in peace the Crown still sends detachments and columns. Coin, powder and influence pay for orders, with no cap on their number, and standing choices are switched at any time. Buildings have three levels and towns grow. Eleven people, now with John Adams, Franklin and Church. Spies and sabotage. People and armies are pieces moved on the map, with two militia companies from the first turn. A calendar of 46 real events on their real dates, with mirror cards. Balance tested with five kinds of test player on three levels. A war saved by an older version does not carry over. Design: docs/CAMPAIGN.md. Not yet tried on a real iPhone.
+- v0.6.1 (2026-12-27): fixes from a second stranger playtest. A war now always ends: a garrison shut in by enough men starves, the number needed to storm no longer climbs, and every war closes by December 1776. Storm and attack cards state the real odds in numbers and ask first only when the odds are bad. Each road shows its target and a short next step. A piece picked up from the map is walked to the suggested town. Too-far moves say why. Forecasts match what arrives.
 
 ## Next
 1. Judge this version by play.
@@ -25,6 +26,8 @@ The Revolution run from a map of New England. Spec: docs/SPEC.md.
 - Battles are still plain rounds.
 - Powder piles up late in a peaceful game.
 - A calm, lawful game stays quiet until 1774.
+- The ending screen still shows a "Next" step for the roads not taken.
+- Arms is the surest road on the fair level now that sieges work. Purse and union may need easing.
 - No real iPhone test: there is no Xcode on the build machine.
 
 ## Later

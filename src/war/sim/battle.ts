@@ -9,7 +9,7 @@ const MOVE: Record<Tactic, { deals: number; takes: number }> = {
   volley: { deals: 1, takes: 1 }, charge: { deals: 1.5, takes: 1.35 }, dig: { deals: 0.65, takes: 0.6 }, back: { deals: 0.25, takes: 0.55 },
 };
 const eff = (f: Force): number => (0.6 + f.drill / 250 + f.spirit / 300) * (1 + Math.min(f.guns, 16) * 0.025) * (f.powder ? 1 : 0.55);
-const say = (who: string, n: number): string => `${who} lose ${n} men.`;
+const say = (who: string, n: number): string => `${who} lose ${n.toLocaleString('en-US')} men.`;
 
 /** `att` attacks `def`. Returns the new forces; over names the winner. `n` is the round, 1 to 5. */
 export function fightRound(att: Force, def: Force, ground: Ground, ta: Tactic, td: Tactic, n: number, names: [string, string], rnd: () => number): Round {
@@ -35,7 +35,10 @@ export function fightRound(att: Force, def: Force, ground: Ground, ta: Tactic, t
   const lossD = ld / Math.max(1, def.men), lossA = la / Math.max(1, att.men);
   const shaken = (f: Force, lost: number, charged: boolean): number => Math.max(0, Math.round(f.spirit - Math.min(14, lost * 200) - (charged ? 5 : 0)));
   const chargedD = ta === 'charge' && lossD > lossA, chargedA = ta === 'charge' && lossA > lossD;
-  const spiritD = shaken(d, lossD, chargedD), spiritA = shaken(a, lossA, chargedA);
+  // the larger side that is losing no more than its share keeps its heart better
+  const steady = (f: Force, now: number, strong: boolean): number => (strong ? f.spirit - Math.round((f.spirit - now) / 2) : now);
+  const spiritD = steady(d, shaken(d, lossD, chargedD), def.men > att.men && lossD <= lossA);
+  const spiritA = steady(a, shaken(a, lossA, chargedA), att.men > def.men && lossA <= lossD);
   const why = (who: string, was: number, now: number, charged: boolean): string[] =>
     was > now ? [`${who}${who.endsWith('s') ? "'" : "'s"} spirit falls ${was - now}${charged ? ', shaken by the charge' : ' as men drop beside them'}.`] : [];
   const fell = [...why(names[0], a.spirit, spiritA, chargedA), ...why(names[1], d.spirit, spiritD, chargedD)];

@@ -239,7 +239,7 @@ export function createMap(on: { town(id: TownId): void; piece(piece: string): vo
       const y = side === 'above' ? p.y - 8 - hh / 2 - 15 : side === 'below' ? p.y + 8 + 15 - hh / 2 : p.y - hh / 2;
       move(item.el, x + dx, y + dy);
       item.pos = p;
-      if (lit !== item.t.id) plates.push([x + dx, y + dy + 8, x + dx + item.w, y + dy + hh - 8]);
+      if (lit !== item.t.id) plates.push([x + dx - 4, y + dy + 5, x + dx + item.w + 4, y + dy + hh - 5]);
     }
     for (const item of towns.values()) {
       if (item.t.at) continue;

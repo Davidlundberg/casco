@@ -3,7 +3,7 @@ import type { Army, Beat, PersonId, TownId, War } from '../types';
 import { TOWNS } from './data';
 import { startBattle } from './fight';
 import {
-  addLean, addTemper, addWill, armiesAt, arrest, clamp, dial, garrison, gain, hid, isOurs, level, nameOf, newArmy, note, ourArmies, rand, reach, removeArmy, word, type Aim,
+  fmt, addLean, addTemper, addWill, armiesAt, arrest, clamp, dial, garrison, gain, hid, isOurs, level, nameOf, newArmy, note, ourArmies, rand, reach, removeArmy, word, type Aim,
 } from './lib';
 import { columnSize, menAt, movePosts, needed, planPosts, pushed } from './posts';
 import { garrisonLeaves, landGarrison, startWar } from './war';
@@ -106,7 +106,7 @@ export function column(w: War, beats: Beat[]): void {
   if (plan === 'face' ? clearly : plan !== 'stand' && clearly && guarded) {
     addTemper(w, 6);
     addWill(w, -2);
-    word(beats, `The regulars find ${menAt(w, town)} armed men at ${nameOf(town)} and turn back.`, town);
+    word(beats, `The regulars find ${fmt(menAt(w, town))} armed men at ${nameOf(town)} and turn back.`, town);
     note(w, `Your men faced the regulars at ${nameOf(town)} and they turned back.`);
     return;
   }
@@ -122,7 +122,7 @@ export function column(w: War, beats: Beat[]): void {
   const men = Math.min(900, Math.max(300, g.men - 600));
   g.men -= men;
   const col = newArmy(w, 'column', "The regulars' column", 'a British colonel', men, town, 75, 60);
-  beats.push({ kind: 'move', army: 'column', from: 'boston', to: town, text: `${men} regulars march to ${nameOf(town)}.` });
+  beats.push({ kind: 'move', army: 'column', from: 'boston', to: town, text: `${fmt(men)} regulars march to ${nameOf(town)}.` });
   const here = armiesAt(w, town).map((a) => a.id);
   const militia = Math.round((600 + w.towns[town].size * 150 + Math.max(0, w.towns[town].lean) * 6) / 50) * 50;
   word(beats, `${militia} townsmen turn out to meet them. A shot is fired.`, town);
@@ -157,9 +157,8 @@ function reinforce(w: War, beats: Beat[]): void {
   const g = garrison(w), h = hid(w);
   if (!g || !w.war) return;
   const since = w.when.month - h.warMonth;
-  // a fleet with the first news, another soon after, then each spring; and one after each defeat
-  const base = (since === 1 ? 1500 : since === 4 ? 1200 : since > 4 && w.when.month % 12 === 6 ? 3200 : 0) + (h.beaten ? 700 : 0);
-  h.beaten = false;
+  // fleets come in the first year only: after that the garrison is what it is
+  const base = since === 1 ? 1500 : since === 4 ? 1200 : since > 4 && since <= 12 && w.when.month % 12 === 6 ? 3200 : 0;
   const room = Math.min(dial(w).most - g.men, dial(w).fleet - h.sent);
   const n = Math.min(room, Math.round(base * resolve(w) * dial(w).might * (0.8 + rand(w) * 0.4) / 50) * 50);
   if (n < 100) return;
@@ -167,7 +166,7 @@ function reinforce(w: War, beats: Beat[]): void {
   h.sent += n;
   g.spirit = clamp(g.spirit + 6, 0, 100);
   h.garrisonStart += n;
-  word(beats, `London sends more: ships bring ${n} regulars into Boston.`, 'boston');
+  word(beats, `London sends more: ships bring ${fmt(n)} regulars into Boston.`, 'boston');
 }
 
 export function crownMoves(w: War, beats: Beat[]): void {
@@ -191,14 +190,14 @@ export function crownMoves(w: War, beats: Beat[]): void {
     if (w.armies.some((x) => x.id === 'landing')) return;
     const n = w.level === 'hard' ? 1100 : w.level === 'easy' ? 600 : 900;
     const army = newArmy(w, 'landing', 'The landing force', 'a British colonel', n, a.town, 75);
-    word(beats, `Ships put ${n} regulars ashore at ${nameOf(a.town)}.`, a.town);
+    word(beats, `Ships put ${fmt(n)} regulars ashore at ${nameOf(a.town)}.`, a.town);
     note(w, `The regulars landed at ${nameOf(a.town)}.`);
     return arrive(w, army, a.town, beats);
   }
   if ((a.kind === 'break' || a.kind === 'seize') && men >= 500 && reach(w, 'boston', 2, 'crown').includes(a.town)) {
     g.men -= men;
     const army = newArmy(w, 'column', "The regulars' column", g.leader, men, a.town, g.drill, g.spirit);
-    beats.push({ kind: 'move', army: 'column', from: 'boston', to: a.town, text: `${men} regulars march out to ${nameOf(a.town)}.` });
+    beats.push({ kind: 'move', army: 'column', from: 'boston', to: a.town, text: `${fmt(men)} regulars march out to ${nameOf(a.town)}.` });
     return arrive(w, army, a.town, beats);
   }
   if (!g.dug) {

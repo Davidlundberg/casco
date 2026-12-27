@@ -2,7 +2,7 @@
 import type { Beat, Stores, War } from '../types';
 import { COLONIES, TOWNS, TOWN_IDS } from './data';
 import {
-  addColonies, addColony, addLean, addTemper, addWill, armiesAt, clamp, dial, gain, garrison, got, hid, isOurs, level, levels,
+  fmt, addColonies, addColony, addLean, addTemper, addWill, armiesAt, clamp, dial, gain, garrison, hid, isOurs, level, levels,
   mood, nameOf, note, ourArmies, ourTowns, rand, spiritCap, word,
 } from './lib';
 import { share } from './time';
@@ -42,7 +42,7 @@ export function forecast(w: War): Stores {
   const smuggle = policyOn(w, 'smuggle') ? 4 + 2 * levels(w, 'shipyard') : 0;
   if (policyOn(w, 'muster')) made -= 1;
   const k = share(w);
-  return { coin: Math.round((3 + trade + smuggle - payOf(w)) * k) - (hid(w).debt > 0 ? REPAY : 0), powder: Math.round(made * k), influence: Math.round(Math.min(10, voice) * k) };
+  return { coin: Math.round((3 + trade + smuggle - payOf(w)) * k) - (hid(w).debt > 0 ? REPAY : 0), powder: Math.round(made * k), influence: Math.round(Math.min(10, voice) * k) + (ourTowns(w).length <= 4 ? 1 : 0) };
 }
 
 function pay(w: War, income: Stores, beats: Beat[]): void {
@@ -60,7 +60,7 @@ function pay(w: War, income: Stores, beats: Beat[]): void {
   }
   if (!gone) return;
   hid(w).notices.push('r-unpaid');
-  beats.push({ kind: 'stores', coin: 0, powder: 0, influence: 0, men: -gone, text: `${gone} unpaid men go home.` });
+  beats.push({ kind: 'stores', coin: 0, powder: 0, influence: 0, men: -gone, text: `${fmt(gone)} unpaid men go home.` });
 }
 
 function standing(w: War, beats: Beat[]): void {
@@ -157,5 +157,5 @@ export function upkeep(w: War, beats: Beat[]): void {
       note(w, `${nameOf(id)} came over to us.`);
     }
   }
-  if (ourTowns(w).length <= 4) got(w, beats, 0, 0, 1, 'The faithful towns send word that they are still with you.');
+  if (ourTowns(w).length <= 4) word(beats, 'The faithful towns send word that they are still with you.');
 }

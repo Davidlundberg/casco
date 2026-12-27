@@ -139,9 +139,15 @@ export function createApp(root: HTMLElement, sim: WarSim, opts: { seed?: number 
   }
   function pickUp(piece: string, hint: { town: TownId | null; key: string } | null = null) {
     hush(); hideUndo();
-    open = null; asking = null; held = piece; aim = null; suggested = hint; unfolded = false;
+    open = null; asking = null; held = piece; aim = null; suggested = hint ?? hintFor(piece); unfolded = false;
     render();
     map.opening(true);
+  }
+  /** the rules' suggestion, when it is about this piece */
+  function hintFor(piece: string): { town: TownId | null; key: string } | null {
+    const hint = sim.hint(w!);
+    const c = hint && choiceAt(hint.town, hint.key);
+    return c && pieceOf(c) === piece ? { town: hint!.town, key: hint!.key } : null;
   }
   function putDown() { held = null; aim = null; suggested = null; asking = null; render(); }
   /** the piece in hand is pointed at a town */
@@ -266,7 +272,7 @@ export function createApp(root: HTMLElement, sim: WarSim, opts: { seed?: number 
   }
   function give(c: Choice, sure = false) {
     if (!w) return;
-    if ((c.starts || c.risk || c.kind === 'attack') && !sure) { asking = c; render(); return; }
+    if ((c.starts || c.risk) && !sure) { asking = c; render(); return; }
     asking = null;
     const piece = pieceOf(c);
     const from = c.army ? w.armies.find((a) => a.id === c.army)?.at ?? null : c.person ? w.people[c.person].at : null;
@@ -488,7 +494,8 @@ export function createApp(root: HTMLElement, sim: WarSim, opts: { seed?: number 
       reach = {};
       for (const t of townIds()) {
         const here = inHand.filter((c) => c.town === t);
-        const r: Reach = here.some((c) => !c.blocked) ? 'can' : here.length ? 'faint' : 'dim';
+        // a town is lit only where something can be done; a tap on any other says why not
+        const r: Reach = here.some((c) => !c.blocked) ? 'can' : 'dim';
         reach[t] = r;
       }
     }
@@ -569,6 +576,8 @@ export function createApp(root: HTMLElement, sim: WarSim, opts: { seed?: number 
       givenKey.setAttribute('aria-label', `Orders, ${war.orders.length} given`);
     }
 
+    const said = orders ? sim.hint(war)?.text.replace(/ \(By [^)]*\)$/, '') ?? '' : '';
+    const rest = said ? shorten(said) : false;
     map.set(mapData(war));
     renderBar(war, orders && !open);
     map.light(open?.kind === 'town' ? open.town : null);
@@ -582,6 +591,17 @@ export function createApp(root: HTMLElement, sim: WarSim, opts: { seed?: number 
     }
     map.setFree(titled ? 0 : bars.top, titled ? 0 : bars.bottom, titled ? 0 : bars.head);
     renderLayer(war, playing);
+    const suggestedHere = open ? (open.kind === 'town' && open.hinted) || (open.kind === 'cause' && !!open.lit) : !!suggested;
+    if (rest && suggestedHere) (open ? layer : dock).querySelector('.w-list')?.before(h('p', { class: 'w-suggest' }, said));
+  }
+
+  /** where the sentence would run past two lines, keep the first one; true when some was left off */
+  function shorten(said: string): boolean {
+    const line = parseFloat(getComputedStyle(hintText).lineHeight);
+    const first = said.match(/^.*?[.!?](?=\s|$)/)?.[0];
+    if (!first || first === said || !hintText.offsetHeight || hintText.offsetHeight <= line * 2 + 2) return false;
+    setText(hintText, first);
+    return true;
   }
 
   /** the suggested order at the top of its list, so it is the first thing read; only the list moves */
@@ -698,7 +718,7 @@ export function createApp(root: HTMLElement, sim: WarSim, opts: { seed?: number 
     const nodes: HTMLElement[] = el ? [el] : [];
     if (asking && !titled) {
       const c = asking;
-      nodes.push(askCard({ title: c.title, risk: c.risk ?? (c.kind === 'attack' ? c.does : ''), starts: !!c.starts, yes: () => give(c, true), no: () => { asking = null; render(); } }));
+      nodes.push(askCard({ title: c.title, risk: c.risk ?? '', starts: !!c.starts, yes: () => give(c, true), no: () => { asking = null; render(); } }));
     }
     layer.replaceChildren(...nodes);
     layer.querySelectorAll('.w-list, .w-scroll').forEach((n, i) => { n.scrollTop = scrolls[i] ?? 0; });

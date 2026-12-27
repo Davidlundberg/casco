@@ -89,18 +89,31 @@ const UNION: Want[] = [
   ...COMPANIES, ...SINKS,
 ];
 
-function policies(w: War, bot: BotName, r: () => number): void {
-  const want: Partial<Record<BotName, string[]>> = { arms: ['smuggle', 'muster'], purse: ['boycott'], union: ['boycott'] };
+/** enlists, drills and holds the roads round Boston, and never attacks anything */
+const SIEGE: Want[] = [
+  (c, w) => c.kind === 'march' && place(c) === 'cambridge' && w.war && !['cambridge', 'charlestown'].includes(w.armies.find((a) => a.id === arg(c))!.at),
+  (c, w) => c.kind === 'raise' && arg(c).startsWith('new-') && (w.war || w.temper > 55),
+  (c, w) => c.kind === 'raise' && w.war && w.stores.coin > 8 && ['cambridge', 'charlestown'].includes(c.town!),
+  (c, w) => c.kind === 'drill' && w.war && spare(w) && ['cambridge', 'charlestown'].includes(c.town!),
+  (c, w) => arg(c).endsWith(':powder') && w.stores.powder < 6,
+  (c, w) => arg(c).endsWith(':money') && w.stores.coin < 6,
+  free,
+  build('wharf', 2), build('fishery', 1), build('powder', 1), build('cellars', 2),
+  ...COMPANIES,
+];
+
+function policies(w: War, bot: BotName | 'siege', r: () => number): void {
+  const want: Partial<Record<BotName | 'siege', string[]>> = { siege: ['smuggle', 'muster'], arms: ['smuggle', 'muster'], purse: ['boycott'], union: ['boycott'] };
   if (bot === 'random') { if (r() < 0.08) sim.policy(w, (['boycott', 'smuggle', 'muster'] as const)[Math.floor(r() * 3)]!); return; }
   for (const p of w.policies) {
     let on = !!want[bot]?.includes(p.id);
     // the war bot stops running goods once there is war and pay to find
-    if (bot === 'arms' && w.war && p.id === 'smuggle') on = true;
+    if ((bot === 'arms' || bot === 'siege') && w.war && p.id === 'smuggle') on = true;
     if (p.on !== on && !p.blocked) sim.policy(w, p.id);
   }
 }
 
-function orders(w: War, bot: BotName, r: () => number, trace: string[]): void {
+function orders(w: War, bot: BotName | 'siege', r: () => number, trace: string[]): void {
   if (bot === 'random') {
     const n = Math.floor(r() * 7);
     for (let i = 0; i < n; i++) {
@@ -122,7 +135,7 @@ function orders(w: War, bot: BotName, r: () => number, trace: string[]): void {
     }
     return;
   }
-  const wants = bot === 'arms' ? ARMS : bot === 'purse' ? PURSE : UNION;
+  const wants = bot === 'siege' ? SIEGE : bot === 'arms' ? ARMS : bot === 'purse' ? PURSE : UNION;
   // asked again only after an order: prices and people change
   let list: Choice[] | null = null;
   for (const want of wants) {
@@ -142,7 +155,7 @@ export interface Log { war: War; turns: number; trace: string[] }
 /** what a test may watch: every step, each turn before its orders, and after them */
 export interface Watch { step?(w: War): void; given?(w: War): void }
 
-export function playBot(seed: number, bot: BotName, level: Level = 'fair', check?: (w: War) => void, watch: Watch = {}): Log {
+export function playBot(seed: number, bot: BotName | 'siege', level: Level = 'fair', check?: (w: War) => void, watch: Watch = {}): Log {
   const w = sim.create(seed, level), r = chooser(seed + 7), trace: string[] = [];
   let steps = 0, turns = 0;
   while (w.phase !== 'end') {
@@ -151,7 +164,7 @@ export function playBot(seed: number, bot: BotName, level: Level = 'fair', check
     if (w.phase === 'news') {
       const list = w.news[0]!.choices;
       const key = bot === 'random' ? list[Math.floor(r() * list.length)]!.key
-        : bot === 'arms' && w.news[0]!.id === 'r-column' ? 'r-column:stand'
+        : (bot === 'arms' || bot === 'siege') && w.news[0]!.id === 'r-column' ? 'r-column:stand'
         : list[0]!.key;
       must(sim.answer(w, key));
     } else if (w.phase === 'orders') {

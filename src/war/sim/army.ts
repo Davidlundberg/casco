@@ -3,7 +3,7 @@ import type { Army, Beat, Stores, TownId, War } from '../types';
 import { COMMANDERS, MAX_ARMIES, TOWNS, type CommanderId } from './data';
 import { startBattle } from './fight';
 import {
-  addLean, addTemper, amt, armiesAt, backing, clamp, colonyWith, crownAt, spiritCap, garrison, hid, isOurs, level, nameOf, newArmy, note, inWords, oddsSays, ourArmies, reach, removeArmy, short, word,
+  fmt, addLean, addTemper, amt, armiesAt, backing, clamp, colonyWith, crownAt, spiritCap, garrison, hid, isOurs, level, nameOf, newArmy, note, inWords, oddsSays, ourArmies, reach, removeArmy, short, word,
 } from './lib';
 import { fort } from './mirrors';
 import { lines, odds } from './odds';
@@ -35,7 +35,7 @@ function march(w: War, id: string, town: TownId, beats: Beat[]): void {
   if ((crownAt(w, town) && (w.war || !postAt(w, town))) || t.held === 'crown') return word(beats, 'Our men stop short of the regulars.', town);
   a.dug = false;
   a.at = town;
-  beats.push({ kind: 'move', army: a.id, from, to: town, text: `${a.leader} marches to ${nameOf(town)} with ${a.men} men.` });
+  beats.push({ kind: 'move', army: a.id, from, to: town, text: `${a.leader} marches to ${nameOf(town)} with ${fmt(a.men)} men.` });
   if (t.lean < 34) addLean(w, town, -3, beats, 'They do not care for soldiers in the street.');
 }
 
@@ -47,7 +47,7 @@ function attack(w: War, ids: string[], town: TownId, beats: Beat[]): void {
   const foe = crownAt(w, town);
   for (const a of mine) {
     a.dug = false;
-    beats.push({ kind: 'move', army: a.id, from: a.at, to: town, text: `${a.leader} goes against ${nameOf(town)} with ${a.men} men.` });
+    beats.push({ kind: 'move', army: a.id, from: a.at, to: town, text: `${a.leader} goes against ${nameOf(town)} with ${fmt(a.men)} men.` });
   }
   if (foe) return startBattle(w, town, foe.id === 'garrison' ? 'storm' : 'field', 'us', foe.id, from, ids);
   const t = w.towns[town];
@@ -65,13 +65,13 @@ export function armySpecs(w: War, town: TownId): Spec[] {
   for (const [id, c] of Object.entries(COMMANDERS) as [CommanderId, (typeof COMMANDERS)[CommanderId]][]) {
     if (c.town !== town || w.armies.some((a) => a.id === id)) continue;
     const why = ourArmies(w).length >= MAX_ARMIES ? 'Four armies are all you can lead.' : !isOurs(w, town) ? `${N} must warm to you first.` : null;
-    out.push(spec(`raise|${town}|new-${id}`, 'raise', `Call ${c.leader.split(' ').pop()} to arms`, `A new company of ${company(w, c.men)} men. It costs coin every turn. ${country(w)}`,
+    out.push(spec(`raise|${town}|new-${id}`, 'raise', `Call ${c.leader.split(' ').pop()} to arms`, `A new company of ${fmt(company(w, c.men))} men. It costs coin every turn. ${country(w)}`,
       { coin: 6, powder: 2 }, town, why, (w, b) => {
         if (w.towns[town].held === 'crown' || ourArmies(w).length >= MAX_ARMIES) return word(b, `${c.leader} cannot muster now.`, town);
         const n = company(w, c.men);
         newArmy(w, id, c.name, c.leader, n, town, c.drill, Math.min(70, spiritCap(w)));
-        b.push({ kind: 'stores', coin: 0, powder: 0, influence: 0, men: n, text: `${c.leader} takes the field with ${n} men.` });
-        note(w, `${c.leader} raised ${n} men at ${N}.`);
+        b.push({ kind: 'stores', coin: 0, powder: 0, influence: 0, men: n, text: `${c.leader} takes the field with ${fmt(n)} men.` });
+        note(w, `${c.leader} raised ${fmt(n)} men at ${N}.`);
       }, { says: c.says }));
   }
 
@@ -79,13 +79,15 @@ export function armySpecs(w: War, town: TownId): Spec[] {
     if (a.at === town) continue;
     if (!reach(w, a.at, steps(w), 'us').includes(town)) {
       // a force on the map that cannot be got at says why
-      if (hostile && foe && foe.id !== 'garrison') out.push({ ...attackSpec(w, a, town, foe), why: `Too far. ${short(a)} can go ${inWords(steps(w))} ${steps(w) === 1 ? 'town' : 'towns'} along the roads in a turn.` });
+      const far = `Too far. ${short(a)}'s men can go ${inWords(steps(w))} ${steps(w) === 1 ? 'town' : 'towns'} along the roads in a turn.`;
+      if (hostile && foe && foe.id !== 'garrison') out.push({ ...attackSpec(w, a, town, foe), why: far });
+      else if (!hostile) out.push(spec(`march|${town}|${a.id}`, 'march', `March ${short(a)} to ${N}`, far, {}, town, far, () => {}, { army: a.id, to: town }));
       continue;
     }
     if (!hostile) {
       const near = !w.war && ['boston', 'cambridge', 'charlestown'].includes(town);
       out.push(spec(`march|${town}|${a.id}`, 'march', `March ${short(a)} to ${N}`,
-        `${a.men} men arrive this turn.${near ? ' Armed men near Boston: temper rises 3.' : ' At home they cost little.'}`, {}, town, null,
+        `${fmt(a.men)} men arrive this turn.${near ? ' Armed men near Boston: temper rises 3.' : ' At home they cost little.'}`, {}, town, null,
         (w, b) => { march(w, a.id, town, b); if (near) addTemper(w, 3); }, { army: a.id, to: town, ...(near ? { heat: 3 } : {}) }));
       continue;
     }
@@ -97,22 +99,22 @@ export function armySpecs(w: War, town: TownId): Spec[] {
     const inLines = lines(w);
     const out2 = ourArmies(w).sort((x, y) => y.men - x.men)[0];
     if (w.war && !inLines.length && out2) out.push(spec(`attack|boston|${out2.id}`, 'attack', 'Storm Boston', 'The army must be before the town.', { powder: 3 }, town,
-      'Bring a company to Cambridge or Charlestown first.', () => {}, { army: out2.id, risk: oddsSays(out2.men, g.men) }));
+      'Bring a company to Cambridge or Charlestown first.', () => {}, { army: out2.id }));
     if (inLines.length) {
       const o = odds(w), lead = inLines.slice().sort((x, y) => y.men - x.men)[0]!;
       const busy = inLines.some((a) => a.spent) ? 'Some of the army already has orders.' : null;
-      const rash = o.words.startsWith('Against') && w.people.washington.here;
-      out.push(spec(`attack|boston|${lead.id}`, 'attack', 'Storm Boston', `${o.men} against ${o.them}. ${o.words}.${rash ? ' Washington thinks it rash.' : ''}`,
+      const rash = !o.good && w.people.washington.here;
+      out.push(spec(`attack|boston|${lead.id}`, 'attack', 'Storm Boston', `${fmt(o.men)} against ${fmt(o.them)}. ${o.good ? `${o.words}. ` : ''}${o.why}${rash ? ' Washington thinks it rash.' : ''}`,
         { powder: 3 }, town, busy, (w, b) => {
           const g = garrison(w), out = w.armies.find((x) => x.id === 'column');
           if (!g) return word(b, 'There is no one left to storm.', 'boston');
           if (out) { g.men += out.men; removeArmy(w, 'column'); word(b, 'The regulars who were out hurry back into Boston.', 'boston'); }
           attack(w, lines(w).map((x) => x.id), 'boston', b);
         }, { army: lead.id, to: town, ...(w.war ? {} : { starts: true }),
-          risk: o.prepared || o.men < o.them * 0.9 ? oddsSays(o.men, o.them) : `${o.words}. This will likely fail.` }));
+          ...(o.good ? {} : { risk: 'This will likely fail.' }) }));
       const guns = inLines.reduce((n, a) => n + a.guns, 0);
       if (w.war) out.push(spec('dig|boston|heights', 'dig', 'Guns on the Heights', 'Threaten the fleet. The regulars leave or attack.', { coin: 4, powder: 5 }, town,
-        busy ?? (guns < 8 ? 'Eight guns are needed in your lines.' : o.men < o.them ? `Your lines are too thin to hold the Heights: ${o.them} men are needed.` : null), (w, b) => heights(w, b), { army: lead.id }));
+        busy ?? (guns < 8 ? 'Eight guns are needed in your lines.' : o.men < o.them ? `Your lines are too thin to hold the Heights: ${fmt(o.them)} men are needed.` : null), (w, b) => heights(w, b), { army: lead.id }));
     }
   }
 
@@ -121,8 +123,8 @@ export function armySpecs(w: War, town: TownId): Spec[] {
     if (watch) {
       const men = armiesAt(w, town).reduce((n, x) => n + x.men, 0);
       out.push(spec(`guard|${town}|face:${a.id}`, 'dig', `${s} faces them down at ${N}`,
-        `The ${watch.men} regulars leave with no shot, and ${N} warms ${amt(w, 8)}. Temper rises 4.`, {}, town,
-        men < needed(watch.men) ? `You need ${needed(watch.men)} men here to face them.` : null, (w, b) => faceDown(w, town, b), { army: a.id, heat: 4 }));
+        `The ${fmt(watch.men)} regulars leave with no shot, and ${N} warms ${amt(w, 8)}. Temper rises 4.`, {}, town,
+        men < needed(watch.men) ? `You need ${fmt(needed(watch.men))} men here to face them.` : null, (w, b) => faceDown(w, town, b), { army: a.id, heat: 4 }));
     }
     out.push(spec(`drill|${town}|arm:${a.id}`, 'drill', `Arm and pay ${s}'s men well`, 'Muskets, coats and pay in hand: drill rises 10, spirit 15, and 2 guns come with them.',
       { coin: 25 }, town, w.when.month < (hid(w).cool[`arm:${a.id}`] ?? 0) ? 'They were fitted out not long ago.' : null, (w, b) => {
@@ -143,14 +145,14 @@ export function armySpecs(w: War, town: TownId): Spec[] {
       }, { army: a.id }));
     if (!w.war) out.push(spec(`escort|${town}|${a.id}`, 'dig', `${s} escorts your people at ${N}`, 'Secret work here is safer this turn.', {}, town, null,
       (w, b) => word(b, `${s}'s men walk with your people at ${N}.`, town), { army: a.id }));
-    out.push(spec(`raise|${town}|${a.id}`, 'raise', `Enlist men for ${s}`, `About ${raiseMen(w, town)} more men. ${country(w)}`, { coin: w.war ? 6 : 4, powder: 1 }, town,
+    out.push(spec(`raise|${town}|${a.id}`, 'raise', `Enlist men for ${s}`, `About ${fmt(raiseMen(w, town))} more men. ${country(w)}`, { coin: w.war ? 6 : 4, powder: 1 }, town,
       isOurs(w, town) || town === 'boston' ? null : 'Too few here will sign. Win the town first.', (w, b) => {
         const x = ourArmies(w).find((y) => y.id === a.id);
         if (!x || x.at !== town) return word(b, 'Those men have moved.', town);
         const n = raiseMen(w, town);
         x.drill = Math.round((x.drill * x.men + 20 * n) / (x.men + n));
         x.men += n;
-        b.push({ kind: 'stores', coin: 0, powder: 0, influence: 0, men: n, text: `${n} men join ${x.leader} at ${N}.` });
+        b.push({ kind: 'stores', coin: 0, powder: 0, influence: 0, men: n, text: `${fmt(n)} men join ${x.leader} at ${N}.` });
       }, { army: a.id }));
     if (a.drill < 90) out.push(spec(`drill|${town}|${a.id}`, 'drill', `Drill ${s}'s men`, `Drill ${a.drill} to ${Math.min(100, a.drill + 15)}.`, { coin: w.war ? 2 : 1, powder: 1 }, town, null,
       (w, b) => {
@@ -174,7 +176,7 @@ export function armySpecs(w: War, town: TownId): Spec[] {
         x.men -= lost;
         x.spirit = clamp(x.spirit - 6, 20, 100);
         hid(w).raids++;
-        word(b, `Boats strip the harbour islands. The regulars go hungry and ${lost} fall sick.`, 'boston');
+        word(b, `Boats strip the harbour islands. The regulars go hungry and ${fmt(lost)} fall sick.`, 'boston');
       }, { army: a.id }));
   }
   return out;
@@ -182,13 +184,13 @@ export function armySpecs(w: War, town: TownId): Spec[] {
 
 function attackSpec(w: War, a: Army, town: TownId, foe: Army | undefined): Spec {
   const N = nameOf(town), s = short(a);
-  const odd = !foe ? 'The place is thinly held' : a.men > foe.men * 1.3 ? 'A fair chance' : a.men < foe.men * 0.9 ? 'Against the odds' : 'A hard fight';
-  return spec(`attack|${town}|${a.id}`, 'attack', `Attack ${N} with ${s}`, `${a.men}${foe ? ` against ${foe.men}` : ' men'}. ${odd}.`, { powder: 1 }, town, null,
+  const odd = !foe ? 'The place is thinly held' : a.men >= foe.men * 1.3 ? `A fair chance. ${oddsSays(a.men, foe.men).replace(/\.$/, '')}` : a.men < foe.men * 0.9 ? 'Against the odds' : 'A hard fight';
+  return spec(`attack|${town}|${a.id}`, 'attack', `Attack ${N} with ${s}`, `${fmt(a.men)}${foe ? ` against ${fmt(foe.men)}` : ' men'}. ${odd}.`, { powder: 1 }, town, null,
     (w, b) => {
       if (!crownAt(w, town) && w.towns[town].held !== 'crown') return word(b, `There is no one to fight at ${N}.`, town);
       if (!reach(w, ourArmies(w).find((y) => y.id === a.id)?.at ?? town, steps(w), 'us').includes(town)) return word(b, `The road to ${N} is closed.`, town);
       attack(w, [a.id], town, b);
-    }, { army: a.id, to: town, ...(w.war ? {} : { starts: true }), road: 'arms', ...(foe ? { risk: oddsSays(a.men, foe.men) } : {}) });
+    }, { army: a.id, to: town, ...(w.war ? {} : { starts: true }), road: 'arms', ...(foe && a.men < foe.men * 1.3 ? { risk: oddsSays(a.men, foe.men) } : {}) });
 }
 
 function heights(w: War, beats: Beat[]): void {
