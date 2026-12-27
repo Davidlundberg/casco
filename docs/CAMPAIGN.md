@@ -1,83 +1,106 @@
 # Design: run the Revolution on a map
 
-Status: step 1 is the game, built in src/war (contract: src/war/types.ts) and published as the main page in v0.5.0. The earlier town game was removed.
+Status: version 2 of the design ("the long road"). Version 1 (autumn 1774 to spring 1776, seven seasons, one way to win) was published as v0.5.0 and judged: right track, but the goal was never stated, there was one way to win, the war came whatever the player did, and there was too little building and moving. This document replaces it. Contract: src/war/types.ts.
 
 ## The idea
-You lead the Patriot cause in New England. You build up towns, win other towns over, raise a few armies and decide where they go. The pressures are the real ones. What comes of them is yours.
+You lead the Patriot cause in New England from the Stamp Act to independence. You build towns up, save money, win people and colonies over, place spies, wreck what the Crown depends on, raise a few armies and decide where they go. Building and moving are the game. Decisions sit on top of them. The pressures are the real ones. What comes of them is yours.
 
-## First version (the proof)
-Autumn 1774 to spring 1776, eastern Massachusetts and its neighbours. Seven seasons. About an hour, and different on a second play.
+## The goal, always on screen
+From the first second a plate under the date shows three roads, each with its own bar. Finishing any one wins.
 
-- **Thirteen places.** Boston, Charlestown, Cambridge, Concord, Salem, Gloucester, Newburyport, Worcester, Plymouth, Providence, Portsmouth, Springfield, Ticonderoga. All are named and visible from the first second. What the British are doing in them is not.
-- **One big battle, fought or avoided.** The fight for Boston in 1775.
+1. **By arms.** Drive the regulars out of Boston.
+2. **By the purse.** Break London's will to hold on (a number from 100 down to 0). Boycotts, wrecked revenue, lost cargoes, Franklin's work in London and the cost of a garrison all wear it down. Outrages against people restore it.
+3. **By union.** Bring all thirteen colonies to stand together, and London's will under half. A united continent gets terms.
 
-## A season
-1. **News.** One or two cards from real events, each brought by a person.
-2. **Orders.** Three kinds, all by tap: build in a town, send a person, move an army. You have a few orders each season, so choosing is the game. Time stands still.
-3. **The season plays.** Press one button. Riders go out, walls go up, armies march, the British move too. About twenty seconds.
-4. **Battles.** (Step 1 uses a plain version: up to five rounds, one order each.) Where armies meet, the view goes down to the field and the fight is live, with the orders that already work: volley, charge, fall back, dig in. You may also refuse and withdraw.
+You lose if the cause is broken: three towns or fewer still with you, or Samuel Adams and John Hancock both taken, or, once fighting has begun, fewer than 500 men under arms. If December 1776 comes with no road finished the war goes on, and the last card says how far each road got.
 
-One line at the top always suggests something worth doing. It never forces it.
+## War is your doing
+One number, the Crown's temper (0 to 100), is always visible, with a line saying what the Crown will do at the present level.
+
+- Under 35: customs men and letters only.
+- 35 and over: regulars are sent to garrison Boston. Until then Boston is yours to build in freely.
+- 60 and over: the general seizes stores and tries to arrest leaders.
+- 85 and over, or the moment you order an attack on regulars: open war.
+
+Temper rises with riots, sabotage that is found out, open drilling, smuggling and armed musters. It falls with time, with lawful protest, and when John Adams keeps things within the law. Acts of Parliament arrive on their real dates whatever you do. Troops, arrests and fighting answer what you did. A player who keeps the temper low can win by the purse or by union without a shot. A player who wants a war can have one in 1768.
+
+## Time
+The game starts in autumn 1765 and can run to December 1776. In peace a turn is a season. Once there is war a turn is a month. A whole game is an hour or two, saved after every turn, so twenty minutes is a fine sitting.
+
+## A turn
+1. **News.** A card from a real event on its real date, brought by a person, with two or three answers. One answer is marked as what was really done.
+2. **Orders.** Time stands still. There is no fixed number of orders. Each person may act once, each army may act once, each town may start one building, and everything costs coin, powder or influence. So a rich, well-staffed cause does more in a turn than a poor one.
+3. **The turn plays.** One button. Riders go out, walls go up, armies march, the Crown moves too. About twenty seconds.
+4. **Battles**, where armies meet. Plain rounds for now (volley, charge, dig in, fall back); the live field is the next step of work.
+
+One line at the top always suggests something worth doing and says which road it serves. It never forces it.
+
+## Three stores
+- **Coin.** From trade: wharves, fisheries, routes, the fur trade. Spent on building, pay, spies and bribes. Armies are paid every turn, so an army you cannot pay shrinks. Saving for something large is a real choice.
+- **Powder.** From mills, raids and purchase. Needed to raise, drill and fight.
+- **Influence.** From presses, meeting houses, committees of correspondence and good answers to the news. Spent to persuade towns and colonies, to move Congress, and to keep a leader out of jail.
+
+## Standing choices
+Three switches, changed at any time, each with a price:
+- **Boycott British goods.** London's will falls every turn; coin from trade falls; merchants cool.
+- **Run goods past the customs.** More coin; temper rises; a cargo may be seized.
+- **Drill in the open.** Armies learn faster; temper rises.
 
 ## Towns
-Each town leans to the Crown, to you, or sits between. You move it by sending someone, by trade, by protecting it, or by force, which other towns remember.
+The same thirteen places. Each leans to the Crown, to you, or sits between. Each has a size (village, town, port town, city) that grows as you build and trade there, and the painted map shows it: more roofs, wharves, ships at anchor. A bigger town gives more coin and more men.
 
-A town on your side gives what it really had: Gloucester seamen, Concord stores, Salem ships, Worcester a road west.
+**Building.** Every town has four to six building places, and each building has three levels. Level one is cheap; level three is what a year's saving buys. Kinds: wharf, fishery, shipyard, meeting house, press, committee room, powder mill, smithy, drill ground, storehouse, battery, hospital, hidden cellars, watch house, fur post (inland). Boston has the most places and, until regulars are sent, is where building pays best. Once regulars hold it, what you built there still works in secret at half strength, and a spy ring there matters more than anything.
 
-**Building.** Boston is a full city with its own close view: wharves, press, foundry, meeting houses, drill ground. It starts large and is joined to the land by the Neck. Any wall crosses the Neck and never rings the houses. Other towns have two or three building places each.
-
-**When the regulars hold Boston** you lose its streets but keep its people. What you built there decides how much help comes out. Winning the city back, and in what state, is what the first version is about.
+**Fishing, hunting, the river road.** Gloucester and Plymouth fish. Springfield and the road to Ticonderoga carry furs and the trade up the Hudson to Albany. These are buildings and routes, never chores.
 
 ## People
-Eight, with faces, skills and opinions. Each can do one thing a season.
+Eleven, with faces. Each acts once a turn.
 
-- Samuel Adams: turns a town, and makes enemies doing it.
-- John Hancock: money and ships.
-- Paul Revere: news travels at once.
-- Joseph Warren: keeps the cause together. He can die on a field.
+- Samuel Adams: rouses a town or a colony. Quick, and raises the temper.
+- John Adams: keeps things lawful, wins moderate colonies, speaks in Congress. Slow, and lowers the temper.
+- John Hancock: money, ships and smuggling.
+- Paul Revere: rider. Runs the spy ring, carries warnings, leads night work.
+- Joseph Warren: keeps the cause together; can die on a field.
 - Henry Knox: guns, and moving them.
-- George Washington: arrives in summer 1775 and wants an army, not a crowd.
-- Thomas Gage: commands the regulars. You see what he is told to do, and his doubts.
-- Thomas Hutchinson: sailed in June 1774. His letters show the other side.
+- Benjamin Franklin: in London. Wears down London's will; can obtain letters.
+- Benjamin Church: trusted doctor of the committee. (He is Gage's informer. While he is unsuspected, the Crown learns one of your secret orders each turn. A spy ring in Boston can unmask him.)
+- George Washington: comes when there is a war and Congress has an army to give.
+- Thomas Gage and Thomas Hutchinson: the other side, seen through rumour, spies and letters.
 
-They remember. Refuse Adams twice and he goes round you.
+They remember refusals. A leader with low trust acts on their own.
+
+## Secret work
+Two kinds of order, both risky. Every one states its chance of being found out before you give it.
+
+- **Spies.** Set a ring of eyes in a town. In a Crown town it shows the regulars' true numbers and next aim, and warns of arrests. Read the mail. Unmask an informer.
+- **Sabotage.** Spike guns, carry off powder from a fort, burn hay and forage, turn back or destroy a taxed cargo, burn a revenue ship. Success hurts the Crown's purse or its army. Being caught raises the temper and can cost the person their freedom.
 
 ## Armies
-At most four, each under a named commander, from a few hundred men to several thousand. You improve and supply them. You never add a fifth. Militia go home for harvest unless you have earned their staying.
+At most four, each under a named commander, improved and never multiplied. Before any war they are militia companies: raise them, arm them, drill them, move them, all at a cost in coin, powder and temper. Every army may do one thing each turn without limit from anything else: march (two roads in a season, one in a month), drill, dig in, guard a town, or, in war, raid and attack. Unpaid or idle militia go home at harvest.
 
-On the field one figure stands for about ten men, so the largest fight shows several hundred figures. This must be proved on a phone before anything is built on it.
+## Neighbours
+- **Twelve other colonies**, shown with Massachusetts as a row of thirteen seals. Each leans. Letters, committees, envoys and what happens in Boston move them. Congress meets when enough are with you.
+- **Native nations.** The Stockbridge Mohicans, the Oneida and the Mohawk have their own aims and answer an envoy accordingly: trade, scouts, or to be left alone. They are never targets, and never land to be gained.
 
 ## Leaving the history
-**Fixed whatever you do:** acts of Parliament, the winter, when fleets sail from England.
+**Fixed:** acts of Parliament and their dates, winters, sailing times from England.
+**Yours:** whether troops ever come to Boston, whether there is a massacre, what happens to the tea, when and whether the fighting starts, who lives, who is taken, which road wins.
 
-**Yours:** who holds which town, when and where the fighting starts, who lives, whether Ticonderoga's guns are taken, whether Boston is stormed, starved or left.
+After each great moment a card shows two columns, *Your war* and *What happened*. The second comes only from HISTORY.md. The first is always marked as invented.
 
-**How the British answer.** General Gage, then Howe, always has one aim, taken from the state of the map: seize stores, hold Boston, break an army, or open another port. Each aim has a plain rule, and rumours tell you which it is about to be.
-
-After each great moment a card shows two short columns: *Your war* and *What happened*. The second comes only from HISTORY.md. The first is always marked as invented.
-
-Example. In 1775 Washington wished to attack Boston and his council of war advised against it. Attack over the ice, and win: the regulars leave early, and strong, and come back at another port. Lose: towns begin to waver and enlistments fall.
-
-**Endings.** Boston freed with the cause strong; Boston freed at a heavy price; the siege goes on; the cause broken. Each says where the war goes next. That is also where the next release starts.
-
-## What stays
-The painted art, live battles and their orders, trade routes, envoys and nations as a base, saving, history notes.
-
-## What goes
-Villagers sent to trees, the ring stockade, invented robbers, chapter checklists, clearing dark map by marching, soldiers sent to open trade.
-
-## Native nations
-The Stockbridge Mohicans, the Oneida and the Mohawk have their own aims and answer an envoy accordingly. They are never targets, and never land to be gained.
+## The British
+The general has one aim at a time, chosen from the temper and the map: watch, garrison, seize stores, arrest leaders, break an army, open another port. Each aim has a plain rule. Rumour tells you roughly; a spy tells you for sure.
 
 ## Risks, and how each is tested first
-1. *The British look foolish off script.* Play thousands of games without a screen. No one plan may win more than two in three.
-2. *The big battle stutters.* Put 400 figures on a phone before building the campaign around it.
-3. *Seasons feel like a spreadsheet.* A season must take under two minutes, and the map must visibly change every time.
+1. *One road is always best.* Bots that each follow one road play thousands of games. Every road must be winnable on the middle setting, and none may win more than two games in three on the hardest.
+2. *A beginner is lost.* A bot that only follows the hint line must win most games on the easy setting and about half on the middle one.
+3. *Forty turns of peace drag.* Every turn must offer at least three affordable orders, and the map must visibly change at least every other turn.
+4. *The big battle stutters.* Unchanged: prove 400 figures on a phone before the live field is built.
 
 ## Order of work
-1. The map, seasons, towns and people, playable with plain battles. Judge it here.
-2. The battle for Boston at full size.
-3. Boston's own city view and building.
+1. This design: the long road with plain battles. Judge it here.
+2. The battle for Boston at full size, live.
+3. Boston's own city view.
 
-## Facts still to source before they appear on screen
-Washington's councils of war on attacking Boston; Hutchinson's sailing date; Warren's part and death; what each of the thirteen towns was known for; militia leaving at harvest.
+## Facts to source before they appear on screen
+Every news card from 1765 to 1774; Franklin in London and the Hutchinson letters; Benjamin Church; John Adams and the soldiers' trial; the Gaspee; each colony's part in the Stamp Act Congress and the Continental Congress.

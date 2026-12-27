@@ -31,7 +31,7 @@ export default defineConfig({
       // war.html is the address the campaign was first tried at; it forwards to the main page
       workbox: { skipWaiting: true, clientsClaim: true, navigateFallbackDenylist: [/war\.html/], ignoreURLParametersMatching: [/./], globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'] },
       manifest: {
-        name: 'Boston, 1774', short_name: 'Boston', description: 'Run the Revolution from a map of New England.',
+        name: 'Boston, 1765', short_name: 'Boston', description: 'Run the Revolution from a map of New England.',
         display: 'standalone', orientation: 'portrait',
         theme_color: '#1b2736', background_color: '#1b2736',
         start_url: './', scope: './',

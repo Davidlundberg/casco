@@ -1,13 +1,13 @@
 import { h } from '../../ui/dom';
-import type { Army, Person, Season, Town, TownId } from '../types';
-import { face, leanOf, LEAN_WORDS, mark, svg } from './art';
+import type { Army, Person, PersonId, Town, TownId } from '../types';
+import { BUILDING, eye, face, leanOf, LEAN_WORDS, mark, svg, type Season } from './art';
 import { heading, loadPaint, put, shade, sheet, sprite, type Coat } from './paint';
 
 /** the painting's own size; Town.at is a fraction of it */
 const MW = 1024, MH = 1536;
 const MAX_SCALE = 1.7;
 /** the painting for each season; where a file is missing the autumn one is tinted instead */
-const PAINTS: Record<Season['name'], string> = { Autumn: 'map', Winter: 'map-winter', Spring: 'map-summer', Summer: 'map-summer' };
+const PAINTS: Record<Season, string> = { Autumn: 'map', Winter: 'map-winter', Spring: 'map-summer', Summer: 'map-summer' };
 const SLOP = 10;
 
 type Side = 'left' | 'right' | 'above' | 'below';
@@ -16,10 +16,10 @@ type Side = 'left' | 'right' | 'above' | 'below';
  * view at phone widths, and never changed by anything that happens. army: x, y, and the step to the next one.
  */
 const SPOTS: Partial<Record<TownId, { label: [Side, number, number]; army: [number, number, number] }>> = {
-  newburyport: { label: ['left', 0, 0], army: [26, 8, 44] },
+  newburyport: { label: ['left', -8, 0], army: [26, 8, 44] },
   gloucester: { label: ['left', 0, -2], army: [2, -34, -44] },
   salem: { label: ['left', -6, 4], army: [30, 16, -44] },
-  concord: { label: ['left', 0, 0], army: [30, -8, 44] },
+  concord: { label: ['left', -5, 0], army: [30, -8, 44] },
   charlestown: { label: ['left', 0, 0], army: [24, 30, -44] },
   cambridge: { label: ['left', 4, 0], army: [34, 8, 44] },
   boston: { label: ['left', 0, 0], army: [6, 47, -44] },
@@ -42,26 +42,54 @@ const OWN_PLOTS: Partial<Record<TownId, [number, number][]>> = {
   worcester: [[4, 66], [70, 62], [-58, 50], [30, -52]],
   charlestown: [[52, -30], [-10, -58], [-78, -50], [60, 30]],
 };
-/** by the rules' own words for what stands in a town */
-const BUILDING: Record<string, { art: string; w: number }> = {
-  'meeting house': { art: 'meetinghouse', w: 88 }, press: { art: 'printshop', w: 86 }, 'powder mill': { art: 'powdermill', w: 94 }, wharf: { art: 'wharf', w: 96 },
-  'drill ground': { art: 'amcamp', w: 102 }, battery: { art: 'battery', w: 90 }, 'hidden arms': { art: 'kegs', w: 52 }, 'committee room': { art: 'gambrel', w: 76 },
-  hospital: { art: 'barn', w: 78 }, smithy: { art: 'smithy', w: 86 }, storehouse: { art: 'warehouse', w: 72 },
+/** what a town adds to itself as it grows, by size: [picture, width]; the last three only by the water */
+const GROWTH: Record<1 | 2 | 3 | 4, [string, number][]> = {
+  1: [],
+  2: [['saltbox', 44]],
+  3: [['saltbox', 44], ['meetinghouse', 54], ['clapboard', 44]],
+  4: [['saltbox', 44], ['meetinghouse', 58], ['clapboard', 44], ['georgian', 46], ['yellow', 42]],
 };
-/** not a building: one man stood by the town is mark enough */
-const WATCH = 'minuteman_0_0';
+const SHORE: Record<1 | 2 | 3 | 4, [string, number][]> = { 1: [], 2: [], 3: [['sloop', 44]], 4: [['wharf', 60], ['brig', 58]] };
+/** the map shows a town's newest few buildings; its sheet shows them all */
+const SHOWN = 4;
+/** where the water is from each port's pin, on the painting */
+const SEA: Partial<Record<TownId, [number, number]>> = {
+  boston: [150, 70], charlestown: [110, -20], salem: [105, 0], gloucester: [70, 50], newburyport: [95, -40], plymouth: [100, 10], providence: [60, 70],
+};
 const PORTS: TownId[] = ['boston', 'charlestown', 'salem', 'gloucester', 'newburyport', 'plymouth', 'providence'];
 /** sloops of war off Boston, on the painting */
 const FLEET: [number, number][] = [[668, 838], [780, 850], [590, 566]];
 
-export interface MapTown extends Pick<Town, 'id' | 'name' | 'at' | 'edge' | 'roads' | 'lean' | 'held' | 'built' | 'route'> {}
-export interface MapArmy extends Pick<Army, 'id' | 'side' | 'name' | 'men' | 'at' | 'to' | 'seen'> {}
-export interface MapData { towns: MapTown[]; armies: MapArmy[]; season: Season['name']; year: number; regulars: boolean }
+export interface MapTown extends Pick<Town, 'id' | 'name' | 'at' | 'edge' | 'roads' | 'lean' | 'held' | 'built' | 'route' | 'size' | 'spy'> {}
+export interface MapArmy extends Pick<Army, 'id' | 'side' | 'name' | 'men' | 'at' | 'to' | 'seen'> {
+  /** ours, and not yet given anything to do */
+  ready?: boolean;
+  /** picked up by the player */
+  picked?: boolean;
+  /** given something to do this turn */
+  tag?: Tag;
+}
+/** the order a piece carries until the turn plays */
+export interface Tag { key: string; title: string }
+/** one of our people, standing by a town; the first in the list are the ones shown where there is no room for all */
+export interface MapPerson { person: Person; at: TownId; ready: boolean; picked: boolean; tag?: Tag }
+/** what a town is to the piece in hand */
+export type Reach = 'can' | 'faint' | 'dim';
+export interface MapData { towns: MapTown[]; armies: MapArmy[]; season: Season; year: number;
+  people: MapPerson[];
+  /** null: no piece in hand */
+  reach: Partial<Record<TownId, Reach>> | null;
+  /** the town the player is being shown */
+  aim: TownId | null;
+  /** a turn is playing: what appears now rises where it is built */
+  live?: boolean }
 
 interface Pt { x: number; y: number }
 interface Cam { s: number; x: number; y: number }
-interface TownItem { t: MapTown; el: HTMLButtonElement; pin: HTMLElement; key: string; w: number; pos: Pt; builds: Map<string, HTMLElement>; route: HTMLElement | null }
-interface ArmyItem { a: MapArmy; el: HTMLButtonElement; cv: HTMLCanvasElement; label: HTMLElement; key: string; slide: null | { path: TownId[]; t: number; ms: number }; step: number; dir: Pt }
+interface TownItem { t: MapTown; el: HTMLButtonElement; pin: HTMLElement; key: string; w: number; pos: Pt; builds: Map<string, HTMLElement>; grown: HTMLElement[]; grownSize: number; route: HTMLElement | null }
+type Slide = null | { path: TownId[]; t: number; ms: number };
+interface ArmyItem { a: MapArmy; el: HTMLButtonElement; cv: HTMLCanvasElement; label: HTMLElement; key: string; slide: Slide; step: number; dir: Pt }
+interface PersonItem { p: MapPerson; el: HTMLButtonElement; slide: Slide }
 interface Rider { el: HTMLElement; path: TownId[]; t: number; ms: number }
 
 export interface MapView {
@@ -75,13 +103,15 @@ export interface MapView {
   look(towns: TownId[], below?: number): void;
   march(army: MapArmy, from: TownId, to: TownId, ms: number): void;
   ride(who: Person, to: TownId, ms: number): void;
+  /** a piece sets off along the road; `piece` is 'a:' or 'p:' and its id */
+  travel(piece: string, from: TownId, to: TownId, ms: number): void;
   flash(town: TownId): void;
   /** finish every slide at once */
   settle(): void;
   frame(dt: number): void;
 }
 
-export function createMap(on: { town(id: TownId): void; empty(): void }): MapView {
+export function createMap(on: { town(id: TownId): void; piece(piece: string): void; more(): void; empty(): void }): MapView {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const paints = h('div', { class: 'w-paints' });
   const tint = h('div', { class: 'w-tint' });
@@ -98,6 +128,8 @@ export function createMap(on: { town(id: TownId): void; empty(): void }): MapVie
   let dirty = true;
   const towns = new Map<TownId, TownItem>();
   const armies = new Map<string, ArmyItem>();
+  const folk = new Map<PersonId, PersonItem>();
+  const mores = new Map<TownId, HTMLButtonElement>();
   let fleet: HTMLElement[] = [];
   let rider: Rider | null = null;
   let lit: TownId | null = null;
@@ -171,6 +203,29 @@ export function createMap(on: { town(id: TownId): void; empty(): void }): MapVie
   const ease = (t: number) => (t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t));
   const move = (node: HTMLElement, x: number, y: number) => { node.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; };
 
+  /** a piece stands where it is wanted, or at the nearest place that hides no name, pin or other piece */
+  function clear(wants: Pt[], pin: Pt, w: number, h_: number, taken_: number[][]): Pt {
+    // only what is in sight is kept between the bars: a town panned away takes its pieces with it
+    const seen = pin.x > 0 && pin.x < W && pin.y > freeTop && pin.y < H - freeBottom;
+    const free = (p: Pt) => {
+      const l = p.x - w / 2, r = p.x + w / 2, t = p.y - h_ / 2, b = p.y + h_ / 2;
+      if (seen && (l < 1 || r > W - 1 || t < freeTop || b > H - freeBottom)) return false;
+      return !taken_.some(([l1, t1, r1, b1]) => l1! < r && r1! > l && t1! < b && b1! > t);
+    };
+    let found = wants.find(free);
+    for (let r = 26; r <= 320 && !found; r += 6) for (let k = 0; k < 24 && !found; k++) {
+      const p = { x: pin.x + Math.cos(k * Math.PI / 12 + Math.PI / 2) * r, y: pin.y + Math.sin(k * Math.PI / 12 + Math.PI / 2) * r };
+      if (free(p)) found = p;
+    }
+    const at = found ?? wants[0] ?? pin;
+    taken_.push([at.x - w / 2, at.y - h_ / 2, at.x + w / 2, at.y + h_ / 2]);
+    return at;
+  }
+  function set1(el: HTMLElement, at: Pt, w: number, h_: number) {
+    move(el, at.x - w / 2, at.y - h_ / 2);
+    el.style.zIndex = String(10 + Math.round(at.y / 10));
+  }
+
   function draw() {
     land.style.transform = `translate3d(${cam.x}px,${cam.y}px,0) scale(${cam.s})`;
     const plates: number[][] = [];
@@ -194,42 +249,128 @@ export function createMap(on: { town(id: TownId): void; empty(): void }): MapVie
       if (lit === item.t.id && y > H - slack - 30) y = freeTop + 26;
       item.el.hidden = slack > 0 && lit !== item.t.id;
       const x = edge.side === 'left' ? 3 : W - item.w - 3;
-      item.pos = { x: x + item.w / 2, y };
       const half = item.el.offsetHeight / 2;
+      // what can be seen of a plate is smaller than what can be tapped
+      const show = ((item.el.firstElementChild as HTMLElement | null)?.offsetHeight ?? 40) / 2;
+      const meets1 = (at: number) => plates.some(([l, t, r, b]) => l < x + item.w && r > x && t < at + show && b > at - show);
+      // a plate that would sit on a name slides up or down the edge to a clear place
+      let free = !meets1(y);
+      if (!free && lit !== item.t.id) {
+        for (let d = 3; d <= 320 && !free; d += 3) for (const at of [y - d, y + d]) {
+          if (at - show < freeTop || at + show > H - freeBottom || meets1(at)) continue;
+          y = at; free = true; break;
+        }
+      }
+      item.pos = { x: x + item.w / 2, y };
       move(item.el, x, y - half);
       // while the map moves, the plate of a far town gives way to a name on the painting
-      item.el.classList.toggle('under', lit !== item.t.id && plates.some(([l, t, r, b]) => l < x + item.w && r > x && t < y + half - 4 && b > y - half + 4));
+      item.el.classList.toggle('under', lit !== item.t.id && !free);
+      if (free && !item.el.hidden) plates.push([x, y - show, x + item.w, y + show]);
     }
     const paths: SVGElement[] = [];
+    const stood: number[][] = [...plates];
+    for (const item of towns.values()) if (item.t.at) stood.push([item.pos.x - 11, item.pos.y - 11, item.pos.x + 11, item.pos.y + 11]);
+    const sliding = (slide: NonNullable<Slide>, cls: string) => {
+      paths.push(trail(slide.path, cls));
+      return along(slide.path, ease(slide.t));
+    };
     const count = new Map<TownId, number>();
     for (const item of armies.values()) {
       const { a } = item, town = towns.get(a.at);
       let p: Pt;
       if (item.slide) {
-        const q = along(item.slide.path, ease(item.slide.t));
+        const q = sliding(item.slide, a.side);
         item.dir = { x: q.dx, y: q.dy };
         p = { x: q.x, y: q.y - 6 };
         item.el.hidden = false;
-        paths.push(trail(item.slide.path, a.side));
       } else {
         const i = count.get(a.at) ?? 0;
         count.set(a.at, i + 1);
-        // the garrison of a town beyond the sheet is told on its plate
-        item.el.hidden = !town?.t.at;
-        const [dx, dy, step] = SPOTS[a.at]?.army ?? [30, 0, 44];
+        // regulars in a town beyond the sheet stand on its plate, in red: there is no room beside it for a token
+        const post = a.id.startsWith('post-');
+        item.el.hidden = !town || (!town.t.at && (a.side === 'crown' || town.el.hidden));
+        if (item.el.hidden) continue;
         const o = anchor(a.at);
-        p = { x: o.x + dx + i * step, y: o.y + dy };
+        const [dx, dy, step] = town!.t.at ? SPOTS[a.at]?.army ?? [30, 0, 44] : [town!.w / 2 + 34, 0, 58];
+        p = clear([{ x: o.x + dx + i * (step > 0 ? 58 : -58), y: o.y + dy }], o, post ? 48 : 56, post ? 52 : 64, stood);
         if (a.to && a.to !== a.at) paths.push(trail(road(a.at, a.to), a.side));
       }
-      move(item.el, p.x - 24, p.y - 28);
-      item.el.style.zIndex = String(10 + Math.round(p.y / 10));
+      const small = a.id.startsWith('post-');
+      set1(item.el, p, small ? 48 : 56, small ? 52 : 64);
     }
+    // our people stand in a row by their town; where there is no room for all, the rest are a count
+    const at = new Map<TownId, PersonItem[]>();
+    for (const item of folk.values()) {
+      if (item.slide) {
+        const q = sliding(item.slide, 'ride');
+        item.el.hidden = false;
+        set1(item.el, { x: q.x, y: q.y }, 48, 48);
+        continue;
+      }
+      at.set(item.p.at, [...(at.get(item.p.at) ?? []), item]);
+    }
+    const counted = new Set<TownId>();
+    for (const [id, list] of at) {
+      const town = towns.get(id);
+      const away = !town || (!town.t.at && town.el.hidden);
+      const shown = list.length > 3 ? list.slice(0, 2) : list;
+      const o = anchor(id);
+      let last: Pt | null = null;
+      const stand = (w: number, h_: number): Pt => {
+        const wants: Pt[] = last ? [{ x: last.x + 49, y: last.y }, { x: last.x - 49, y: last.y }, { x: last.x, y: last.y + 49 }]
+          : [{ x: o.x - 24, y: o.y + 40 }, { x: o.x + 24, y: o.y + 40 }, { x: o.x, y: o.y - 42 }];
+        return (last = clear(wants, o, w, h_, stood));
+      };
+      for (const item of list) {
+        item.el.hidden = away || !shown.includes(item);
+        // one that has its orders wears them under the face
+        if (!item.el.hidden) set1(item.el, stand(48, 48), 48, 48);
+      }
+      if (list.length > shown.length && !away) {
+        let more = mores.get(id);
+        if (!more) {
+          more = h('button', { type: 'button', class: 'w-piece w-more', 'data-more': id });
+          more.addEventListener('click', (e) => { if (e.detail === 0) on.more(); });
+          marks.append(more);
+          mores.set(id, more);
+        }
+        more.textContent = `+${list.length - shown.length}`;
+        more.setAttribute('aria-label', `${list.length - shown.length} more of your people at ${town!.t.name}`);
+        set1(more, stand(48, 48), 48, 48);
+        counted.add(id);
+      }
+    }
+    for (const [id, more] of mores) more.hidden = !counted.has(id);
     if (rider) {
       const p = along(rider.path, ease(rider.t));
       move(rider.el, p.x - 26, p.y - 26);
       paths.push(trail(rider.path, 'ride'));
     }
     lines.replaceChildren(...paths);
+  }
+
+  /** a piece that has its orders wears a tick; a tap on it asks whether to take them back */
+  function wear(el: HTMLElement, t: Tag | undefined) {
+    el.classList.toggle('sent', !!t);
+    if (!t) { el.querySelector('.w-tick-sent')?.remove(); return; }
+    if (!el.querySelector('.w-tick-sent')) el.append(h('span', { class: 'w-tick-sent', 'aria-hidden': 'true' }, '\u2713'));
+    const guard = t.key.startsWith('guard|');
+    const mark = el.querySelector<HTMLElement>('.w-tick-sent')!;
+    mark.classList.toggle('shield', guard);
+    mark.textContent = guard ? '' : '\u2713';
+  }
+  function personItem(p: MapPerson): PersonItem {
+    const b = h('button', { type: 'button', class: 'w-piece', 'data-person': p.person.id }, face(p.person, 'round'));
+    b.addEventListener('click', (e) => { if (e.detail === 0) on.piece(`p:${p.person.id}`); });
+    marks.append(b);
+    return { p, el: b, slide: null };
+  }
+  function paintPerson(item: PersonItem) {
+    const { person, ready, picked, tag } = item.p;
+    item.el.setAttribute('aria-label', `${person.name}${tag ? `, ordered: ${tag.title}` : ready ? ', has not acted' : ', has acted'}`);
+    item.el.setAttribute('aria-pressed', String(picked));
+    item.el.className = `w-piece${ready ? ' ready' : tag ? '' : ' spent'}${picked ? ' picked' : ''}`;
+    wear(item.el, tag);
   }
 
   const loading = new Map<string, Promise<HTMLImageElement | null>>();
@@ -243,8 +384,8 @@ export function createMap(on: { town(id: TownId): void; empty(): void }): MapVie
     }
     return p;
   }
-  let painting: Season['name'] | null = null;
-  async function paintSeason(season: Season['name']) {
+  let painting: Season | null = null;
+  async function paintSeason(season: Season) {
     if (season === painting) return;
     painting = season;
     const own = await fetchPaint(PAINTS[season]);
@@ -281,22 +422,26 @@ export function createMap(on: { town(id: TownId): void; empty(): void }): MapVie
     if (t.at) marks.append(pin);
     marks.append(b);
     sizes.observe(b);
-    return { t, el: b, pin, key: '', w: 0, pos: { x: 0, y: 0 }, builds: new Map(), route: null };
+    return { t, el: b, pin, key: '', w: 0, pos: { x: 0, y: 0 }, builds: new Map(), grown: [], grownSize: 0, route: null };
   }
   function paintTown(item: TownItem) {
     const t = item.t, lean = leanOf(t.lean), far = !t.at;
     const here = far ? (data?.armies ?? []).filter((a) => a.at === t.id && a.men > 0) : [];
     const garrison = here.map((a) => `${a.men.toLocaleString('en-US')} ${a.side === 'us' ? 'of yours' : 'regulars'}`).join(', ');
-    const key = `${t.name} ${lean} ${far} ${garrison}`;
+    const key = `${t.name} ${lean} ${far} ${garrison} ${t.spy}`;
+    const reach = data?.reach?.[t.id];
+    for (const c of ['can', 'faint', 'dim'] as const) item.el.classList.toggle(c, reach === c);
+    item.el.classList.toggle('aim', data?.aim === t.id);
     item.el.classList.toggle('lit', lit === t.id);
-    item.pin.className = `w-pin ${lean}${lit === t.id ? ' lit' : ''}`;
+    item.pin.className = `w-pin ${lean}${lit === t.id ? ' lit' : ''}${reach ? ` ${reach}` : ''}${data?.aim === t.id ? ' aim' : ''}`;
     if (item.key === key) return;
     item.key = key; item.w = 0;
     item.el.classList.toggle('big', t.id === 'boston');
     item.el.classList.toggle('far', far);
-    item.el.setAttribute('aria-label', `${t.name}, ${LEAN_WORDS[lean]}${far ? `, off the map to the ${t.edge}${garrison ? `, ${garrison}` : ''}` : ''}`);
+    item.el.classList.toggle('post', here.some((a) => a.side === 'crown' && a.id.startsWith('post-')));
+    item.el.setAttribute('aria-label', `${t.name}, ${LEAN_WORDS[lean]}${t.spy ? ', your eyes are here' : ''}${far ? `, off the map to the ${t.edge}${garrison ? `, ${garrison}` : ''}` : ''}`);
     const arrow = far ? h('em', { 'aria-hidden': 'true' }, t.edge === 'north' ? '\u2191' : t.edge === 'south' ? '\u2193' : '\u2190') : null;
-    const line = h('b', {}, ...[arrow, mark(lean), t.name].filter((v) => v !== null));
+    const line = h('b', {}, ...[arrow, mark(lean), t.name, t.spy ? eye() : null].filter((v) => v !== null));
     item.el.replaceChildren(h('span', {}, line, garrison ? h('small', {}, garrison) : null));
   }
 
@@ -377,37 +522,36 @@ export function createMap(on: { town(id: TownId): void; empty(): void }): MapVie
     things.append(node);
     setTimeout(() => node.remove(), 2400);
   }
-  const boxes = () => [...towns.values()].flatMap((v) => [...v.builds.values()].map((n) => n.dataset.box!.split(',').map(Number) as Box));
+  const boxes = () => [...towns.values()].flatMap((v) => [...v.builds.values(), ...v.grown].map((n) => n.dataset.box!.split(',').map(Number) as Box));
   /** after the labels change size or the view does, each building finds its plot again */
   function arrange() {
     if (!W || !openCam) return;
-    for (const item of towns.values()) { for (const n of item.builds.values()) n.remove(); item.builds.clear(); }
+    for (const item of towns.values()) {
+      for (const n of [...item.builds.values(), ...item.grown]) n.remove();
+      item.builds.clear(); item.grown = []; item.grownSize = 0;
+    }
     for (const item of towns.values()) paintBuilds(item, false);
+    for (const item of towns.values()) paintGrowth(item, false);
   }
 
+  const boxOf = (x: number, y: number, w: number): Box => [x - w * .46, y - w * .66, x + w * .46, y + w * .08];
   function paintBuilds(item: TownItem, rising: boolean) {
     const t = item.t;
     if (!t.at) return;
     const x = t.at.x * MW, y = t.at.y * MH;
-    const list = t.built.filter((b) => BUILDING[b]).slice(0, PLOTS.length);
-    for (const [b, node] of item.builds) if (!list.includes(b) && !(b === 'watch' && t.built.includes('watch'))) { node.remove(); item.builds.delete(b); }
+    const list = t.built.filter((b) => BUILDING[b.id]).slice(-SHOWN);
+    for (const [id, node] of item.builds) if (!list.some((b) => b.id === id && `${b.level}` === node.dataset.level)) { node.remove(); item.builds.delete(id); }
     list.forEach((b, i) => {
-      if (item.builds.has(b)) return;
-      const { art, w } = BUILDING[b];
+      if (item.builds.has(b.id)) return;
+      const art = BUILDING[b.id]!.art, w = Math.round(BUILDING[b.id]!.w * (.66 + b.level * .09));
       const [dx, dy] = plot(t, i, w, boxes());
       const node = standing(art, x + dx, y + dy, w, `w-built${rising && !reduced.matches ? ' rise' : ''}`, false, true);
-      node.dataset.built = `${t.id}:${b}`;
-      node.dataset.box = [x + dx - w * .46, y + dy - w * .66, x + dx + w * .46, y + dy + w * .08].map(Math.round).join(',');
+      node.dataset.built = `${t.id}:${b.id}`;
+      node.dataset.level = `${b.level}`;
+      node.dataset.box = boxOf(x + dx, y + dy, w).map(Math.round).join(',');
       if (rising && !reduced.matches) puff(x + dx, y + dy, w);
-      item.builds.set(b, node);
+      item.builds.set(b.id, node);
     });
-    if (t.built.includes('watch') && !item.builds.has('watch')) {
-      const [dx, dy] = plot(t, 3, 30, boxes());
-      const node = standing(WATCH, x + dx, y + dy, 26, 'w-built', false, true);
-      node.dataset.built = `${t.id}:watch`;
-      node.dataset.box = [x + dx - 12, y + dy - 30, x + dx + 12, y + dy + 4].map(Math.round).join(',');
-      item.builds.set('watch', node);
-    }
     const trade = t.route;
     if (trade && !item.route) {
       const port = PORTS.includes(t.id);
@@ -418,6 +562,37 @@ export function createMap(on: { town(id: TownId): void; empty(): void }): MapVie
       item.route.dataset.route = t.id;
       if (!reduced.matches) item.route.animate([{ translate: '0 0' }, { translate: `${dx}px ${dy}px` }], { duration: 7000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
     } else if (!trade && item.route) { item.route.remove(); item.route = null; }
+  }
+
+  /** more roofs, a steeple, wharves and ships as the town grows; only where nothing else stands */
+  function paintGrowth(item: TownItem, rising: boolean) {
+    const t = item.t;
+    if (!t.at || item.grownSize === t.size) return;
+    for (const n of item.grown) n.remove();
+    item.grown = [];
+    const before = item.grownSize;
+    item.grownSize = t.size;
+    const x = t.at.x * MW, y = t.at.y * MH;
+    const sea = SEA[t.id];
+    const put1 = (art: string, w: number, from: [number, number], cls: string) => {
+      const obstacles = [...taken(), ...boxes()];
+      const right = (W - openCam.x) / openCam.s, left = -openCam.x / openCam.s;
+      for (let r = 0; r <= 130; r += 12) for (let k = 0; k < (r ? 16 : 1); k++) {
+        const a = k * Math.PI * .375;
+        const px = x + from[0] + Math.cos(a) * r, py = y + from[1] + Math.sin(a) * r * .75;
+        const box = boxOf(px, py, w);
+        if (box[0] < left || box[2] > right || obstacles.some((o) => meets(box, o) > w * w * .03)) continue;
+        const fresh = rising && !reduced.matches && item.grown.length >= (GROWTH[before as 1]?.length ?? 0);
+        const node = standing(art, px, py, w, `w-grown ${cls}${fresh ? ' rise' : ''}`, false, true);
+        node.dataset.grown = t.id;
+        node.dataset.box = box.map(Math.round).join(',');
+        if (fresh) puff(px, py, w);
+        item.grown.push(node);
+        return;
+      }
+    };
+    GROWTH[t.size].forEach(([art, w], i) => put1(art, w, [(i % 2 ? 1 : -1) * (34 + i * 5), 34 - (i % 3) * 18], 'roof'));
+    if (sea) SHORE[t.size].forEach(([art, w], i) => put1(art, w, [sea[0] + i * 30, sea[1] + i * 34], 'shore'));
   }
 
   /** a few men of the right coat, standing or on the march */
@@ -444,18 +619,25 @@ export function createMap(on: { town(id: TownId): void; empty(): void }): MapVie
     const cv = sheet(56, 44).c;
     const label = h('b');
     const b = h('button', { type: 'button', class: 'w-army' }, cv, label);
-    b.addEventListener('click', (e) => { if (e.detail === 0) on.town(armies.get(a.id)!.a.at); });
+    b.addEventListener('click', (e) => { if (e.detail === 0) tapArmy(a.id); });
     marks.append(b);
     return { a, el: b, cv, label, key: '', slide: null, step: 0, dir: { x: 0, y: 0 } };
   }
+  function tapArmy(id: string) {
+    const a = armies.get(id)!.a;
+    if (a.side === 'us') on.piece(`a:${id}`); else on.town(a.at);
+  }
   function paintArmy(item: ArmyItem) {
     const a = item.a;
+    wear(item.el, a.tag);
     item.el.dataset.army = a.id;
-    item.el.setAttribute('aria-label', `${a.name}, ${a.men} men${a.seen ? '' : ', last seen'}`);
-    const key = `${a.side} ${a.men} ${a.seen} ${data?.season}`;
+    item.el.setAttribute('aria-label', `${a.side === 'crown' ? 'Regulars: ' : ''}${a.name}, ${a.men} men${a.seen ? '' : ', last seen'}${a.ready ? ', has not acted' : ''}`);
+    const key = `${a.side} ${a.men} ${a.seen} ${data?.season} ${!!a.ready}`;
+    item.el.classList.toggle('picked', !!a.picked);
+    item.el.classList.toggle('spent', a.side === 'us' && !a.ready && !a.tag && !data?.live);
     if (item.key === key) return;
     item.key = key;
-    item.el.className = `w-army ${a.side}${a.seen ? '' : ' faded'}`;
+    item.el.className = `w-army${a.tag ? ' sent' : ''}${a.id.startsWith('post-') ? ' post' : ''} ${a.side}${a.seen ? '' : ' faded'}${a.ready ? ' ready' : ''}${a.picked ? ' picked' : ''}${a.side === 'us' && !a.ready && !a.tag && !data?.live ? ' spent' : ''}`;
     item.label.textContent = a.men ? `${a.men.toLocaleString('en-US')}${a.seen ? '' : '?'}` : '\u265B';
     paint(() => drawMen(item));
   }
@@ -497,8 +679,14 @@ export function createMap(on: { town(id: TownId): void; empty(): void }): MapVie
     if (!d) return;
     down.delete(e.pointerId);
     if (moved || many) return;
-    const b = d.target?.closest<HTMLElement>('.w-town, .w-army');
-    if (b) { on.town(b.dataset.town ? (b.dataset.town as TownId) : armies.get(b.dataset.army!)!.a.at); return; }
+    const b = d.target?.closest<HTMLElement>('.w-town, .w-army, .w-piece');
+    if (b) {
+      if (b.dataset.more) on.more();
+      else if (b.dataset.person) on.piece(`p:${b.dataset.person}`);
+      else if (b.dataset.army) tapArmy(b.dataset.army);
+      else on.town(b.dataset.town as TownId);
+      return;
+    }
     // the pin itself answers too
     for (const item of towns.values()) if (item.t.at && Math.hypot(item.pos.x - d.x0, item.pos.y - d.y0) < 24) { on.town(item.t.id); return; }
     const now = performance.now();
@@ -536,11 +724,23 @@ export function createMap(on: { town(id: TownId): void; empty(): void }): MapVie
         item.t = t;
         paintTown(item);
         // what appears while the map is already being watched rises where it is built
-        if (!fresh) paintBuilds(item, true);
+        if (!fresh) paintBuilds(item, !!d.live);
       }
       for (const item of towns.values()) paintBuilds(item, false);
+      for (const item of towns.values()) paintGrowth(item, !!d.live && item.grownSize > 0);
       const live = new Set(d.armies.map((a) => a.id));
       for (const [id, item] of armies) if (!live.has(id)) { item.el.remove(); armies.delete(id); }
+      // the row keeps the order the list gives it, so it is rebuilt in that order
+      const kept = new Map(folk);
+      folk.clear();
+      for (const p of d.people) {
+        const item = kept.get(p.person.id) ?? personItem(p);
+        kept.delete(p.person.id);
+        item.p = p;
+        folk.set(p.person.id, item);
+        paintPerson(item);
+      }
+      for (const item of kept.values()) item.el.remove();
       for (const a of d.armies) {
         let item = armies.get(a.id);
         if (!item) armies.set(a.id, (item = armyItem(a)));
@@ -590,6 +790,12 @@ export function createMap(on: { town(id: TownId): void; empty(): void }): MapVie
       item.slide = { path: road(from, to), t: reduced.matches ? 1 : 0, ms };
       dirty = true;
     },
+    travel(piece, from, to, ms) {
+      const item = piece.startsWith('a:') ? armies.get(piece.slice(2)) : folk.get(piece.slice(2) as PersonId);
+      if (!item || reduced.matches) return;
+      item.slide = { path: road(from, to), t: 0, ms };
+      dirty = true;
+    },
     ride(who, to, ms) {
       rider?.el.remove();
       const from = who.at && who.at !== to ? who.at : to === 'boston' ? 'cambridge' : 'boston';
@@ -608,6 +814,7 @@ export function createMap(on: { town(id: TownId): void; empty(): void }): MapVie
     },
     settle() {
       for (const item of armies.values()) if (item.slide) { item.slide = null; item.el.classList.remove('moving'); drawMen(item); }
+      for (const item of folk.values()) item.slide = null;
       rider?.el.remove();
       rider = null;
       dirty = true;
@@ -622,7 +829,15 @@ export function createMap(on: { town(id: TownId): void; empty(): void }): MapVie
         if (Math.abs(goal.x - cam.x) + Math.abs(goal.y - cam.y) < .5 && Math.abs(goal.s - cam.s) < .002) { Object.assign(cam, goal); goal = null; }
         dirty = true;
       }
+      for (const item of folk.values()) {
+        if (!item.slide) continue;
+        item.slide.t = Math.min(1, item.slide.t + dt / item.slide.ms);
+        if (item.slide.t >= 1) item.slide = null;
+        dirty = true;
+      }
       for (const item of armies.values()) {
+        // a piece sent on its way arrives; in a playing turn it waits there for the next beat
+        if (item.slide && item.slide.t >= 1 && !data?.live) { item.slide = null; drawMen(item); dirty = true; }
         if (!item.slide || item.slide.t >= 1) continue;
         item.slide.t = Math.min(1, item.slide.t + dt / item.slide.ms);
         dirty = true;

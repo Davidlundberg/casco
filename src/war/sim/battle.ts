@@ -27,16 +27,23 @@ export function fightRound(att: Force, def: Force, ground: Ground, ta: Tactic, t
   let toAtt = hit(d, a, td, ta, 0) * (ground.bite ?? 1);
   if (ta === 'charge' && def.dug) toAtt *= 1.4;
   const take = (f: Force, frac: number): number => {
-    const lost = Math.min(f.men - 1, Math.round(f.men * Math.min(frac, 0.14)), Math.max(0, Math.round(f.start * 0.32) - (f.start - f.men)));
+    const lost = Math.min(f.men - 1, Math.round(f.men * Math.min(frac, 0.08)), Math.max(0, Math.round(f.start * 0.32) - (f.start - f.men)));
     f.men -= Math.max(0, lost);
     return Math.max(0, lost);
   };
   const ld = take(d, toDef), la = take(a, toAtt);
   const lossD = ld / Math.max(1, def.men), lossA = la / Math.max(1, att.men);
-  d.spirit = Math.max(0, Math.round(d.spirit - lossD * 250 - (ta === 'charge' && lossD > lossA ? 8 : 0)));
-  a.spirit = Math.max(0, Math.round(a.spirit - lossA * 250 - (ta === 'charge' && lossA > lossD ? 8 : 0)));
-  const told = [`${names[0]} ${verb(ta)}. ${names[1]} ${verb(td)}.`, say(names[0], la), say(names[1], ld)];
-  const broke = (f: Force): boolean => f.spirit < 20 || (f.start - f.men) / f.start >= 0.3;
+  const shaken = (f: Force, lost: number, charged: boolean): number => Math.max(0, Math.round(f.spirit - Math.min(14, lost * 200) - (charged ? 5 : 0)));
+  const chargedD = ta === 'charge' && lossD > lossA, chargedA = ta === 'charge' && lossA > lossD;
+  const spiritD = shaken(d, lossD, chargedD), spiritA = shaken(a, lossA, chargedA);
+  const why = (who: string, was: number, now: number, charged: boolean): string[] =>
+    was > now ? [`${who}${who.endsWith('s') ? "'" : "'s"} spirit falls ${was - now}${charged ? ', shaken by the charge' : ' as men drop beside them'}.`] : [];
+  const fell = [...why(names[0], a.spirit, spiritA, chargedA), ...why(names[1], d.spirit, spiritD, chargedD)];
+  d.spirit = spiritD;
+  a.spirit = spiritA;
+  const told = [`${names[0]} ${verb(ta)}. ${names[1]} ${verb(td)}.`, say(names[0], la), say(names[1], ld), ...fell];
+  // no side breaks before the third volley
+  const broke = (f: Force): boolean => n >= 3 && (f.spirit < 25 || (f.start - f.men) / f.start >= 0.22);
   let over: Round['over'] = null;
   if (ta === 'back') over = 'def';
   else if (td === 'back') over = 'att';
@@ -52,7 +59,7 @@ const verb = (t: Tactic): string => ({ volley: 'fire a volley', charge: 'charge'
 /** how the other side fights */
 export function theirTactic(me: Force, foe: Force, attacking: boolean, n: number): Tactic {
   const lost = (me.start - me.men) / me.start;
-  if (me.spirit < 28 || lost > 0.24) return 'back';
+  if (n >= 3 && (me.spirit < 28 || lost > 0.2)) return 'back';
   if (attacking) return (!foe.dug && me.men > foe.men * 1.2) || n >= 3 ? 'charge' : 'volley';
   return !me.dug && foe.men > me.men * 1.4 ? 'dig' : 'volley';
 }

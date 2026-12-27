@@ -3,7 +3,8 @@
  * Everything standing or fallen follows from the men left, so a reload shows the same field.
  */
 import { h } from '../../ui/dom';
-import type { Battle, Season, Tactic } from '../types';
+import type { Battle, Tactic } from '../types';
+import type { Season } from './art';
 import { loadPaint, put, shade, sheet, sprite, type Coat } from './paint';
 
 const ROUND_MS = 2500;
@@ -18,7 +19,7 @@ const GROUND = {
 /** each side stands in three short lines, one behind another, two men deep */
 const LINES = 3;
 type Ground = keyof typeof GROUND;
-export const groundOf = (b: Battle, season: Season['name']): Ground =>
+export const groundOf = (b: Battle, season: Season): Ground =>
   b.town === 'ticonderoga' ? 'fort'
     : /storm/i.test(b.title) ? (season === 'Winter' ? 'town' : 'summer')
       : /heights|hill/i.test(b.title) || b.town === 'charlestown' ? 'hill'
@@ -41,7 +42,7 @@ export interface Field {
   dispose(): void;
 }
 
-export function createField(first: Battle, coat: Coat, season: Season['name']): Field {
+export function createField(first: Battle, coat: Coat, season: Season): Field {
   const gr = groundOf(first, season), ground = GROUND[gr];
   const el = h('div', { class: 'w-field', role: 'img', 'data-ground': gr });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');

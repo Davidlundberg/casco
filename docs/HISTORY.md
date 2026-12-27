@@ -444,3 +444,118 @@ Who wrote or acted for them
 ### The ice, February 1776
 - V Washington said the freeze had made "some pretty strong ice" from Dorchester Point to Boston Neck (to Hancock, 18 February). https://www.wanderer.com/features/planning-washingtons-winter-gambit/ He thought it a chance for an assault and did not expect it to last. The council of 16 February rejected the plan for want of men, arms and ammunition; he accepted, still thinking it would have succeeded. https://www.gutenberg.org/files/76805/76805-h/76805-h.htm
 - V So it was Washington who judged the ice usable. No page read says it was tested, or that any officer said it would not bear. The harbour as a whole and Back Bay in February are not separately established.
+
+## The long road, 1765 to 1776
+V = read on the cited page through a fetch or search tool that summarises (check wording before quoting on screen). I = inferred or our reading. "(extract)" = read only in a search-result extract of that page. Card text is our own wording. The calendar is src/war/sim/calendar.ts.
+
+### 1765 to 1767
+- V 24 Sept 1765: Braintree adopted instructions drafted by John Adams against the Stamp Act: it broke the right to consent to taxes and to trial by jury. Other towns used them as a model. https://en.wikipedia.org/wiki/John_Adams and https://en.wikipedia.org/wiki/Braintree_Instructions
+- V Stamp Act: royal assent 22 March 1765, in force 1 November 1765. https://en.wikipedia.org/wiki/Stamp_Act_1765
+- V 14 and 26 August 1765: Boston crowds hanged the stamp distributor Andrew Oliver in effigy and wrecked Hutchinson's house. Same page.
+- V Stamp Act Congress, New York, 7 to 25 October 1765. Nine came: Massachusetts, Rhode Island, Connecticut, New York, New Jersey, Pennsylvania, Delaware, Maryland, South Carolina. https://en.wikipedia.org/wiki/Stamp_Act_Congress
+- V Its resolutions of 19 October: no taxes without consent; only the colonies' own legislatures can tax them. https://www.battlefields.org/learn/primary-sources/resolutions-stamp-act-congress
+- V 17 December 1765: the Sons of Liberty made Oliver swear under Liberty Tree that he would never act as distributor. (extract) https://en.wikipedia.org/wiki/Andrew_Oliver
+- V Quartering Act 1765 required colonies to supply troops; New York's assembly refused full compliance in January, June and December 1766. (extract) https://en.wikipedia.org/wiki/Quartering_Act
+- V 13 February 1766: Franklin was examined by the Commons on the Stamp Act. (extract) https://founders.archives.gov/documents/Franklin/01-13-02-0035
+- V 18 March 1766: Stamp Act repealed; the Declaratory Act passed with it claimed power to legislate for the colonies "in all cases whatsoever". DISAGREE: one box on the page gives 1 May for the repeal; say March. https://en.wikipedia.org/wiki/Stamp_Act_1765
+- V 29 June 1767: Townshend Revenue Act taxed glass, lead, paint, paper and tea; an act the same day put a customs board in Boston. https://en.wikipedia.org/wiki/Townshend_Acts
+- V 2 July 1767: New York Restraining Act barred the assembly from passing laws until it supplied the troops; New York complied and it was never enforced. Same page.
+
+### 1768 to 1770
+- V February 1768: the Massachusetts House sent a Circular Letter (Samuel Adams and James Otis) against the Townshend duties. Lord Hillsborough ordered it revoked; the House refused 92 to 17 and Governor Bernard dissolved it. https://en.wikipedia.org/wiki/Massachusetts_Circular_Letter
+- V 10 June 1768: customs officials seized Hancock's sloop Liberty; a large crowd rose. John Adams defended Hancock; the charges were dropped. (extract) https://en.wikipedia.org/wiki/Liberty_Affair and https://www.sec.state.ma.us/divisions/commonwealth-museum/exhibits/online/john-hancock/john-hancock_11.htm
+- V 1 August 1768: Boston merchants agreed not to import most British goods through 1769. https://avalon.law.yale.edu/18th_century/boston_non_importation_1768.asp
+- V 1 October 1768: regulars landed in Boston and marched to the Common. (extract) https://www.sec.state.ma.us/divisions/commonwealth-museum/exhibits/online/occupation/occupation-of-boston.pdf
+- V 5 November 1768: at Fort Stanwix the Six Nations signed a boundary line with Sir William Johnson, giving up claims east and south of it. DISAGREE on the date in NPS pages; say "autumn 1768". https://www.nps.gov/articles/000/1768-boundary-line-treaty-of-fort-stanwix.htm
+- V 16 May 1769: Virginia's Burgesses resolved that only Virginia could tax Virginians; the governor dissolved them and they agreed a non-importation plan. (extract) https://encyclopediavirginia.org/primary-documents/virginia-nonimportation-resolutions-may-17-1769/
+- V 1 August 1769: Governor Bernard left for England; Hutchinson became acting governor. https://en.wikipedia.org/wiki/Thomas_Hutchinson_(governor)
+- V 5 September 1769: James Otis suffered a bad head injury in a fight with a customs officer. https://en.wikipedia.org/wiki/James_Otis_Jr.
+- V 22 February 1770: a customs employee shot and killed the boy Christopher Seider. https://en.wikipedia.org/wiki/Boston_Massacre
+- V 5 March 1770: soldiers fired on a crowd and killed five. The town asked for the troops to be moved; both regiments went to Castle William in Castle Island. Same page.
+- V Trials, late 1770: Captain Preston acquitted; six soldiers acquitted, two found guilty of manslaughter and branded on the thumb. John Adams led the defence with Josiah Quincy. Same page.
+- V 12 April 1770: Townshend duties repealed except the tea duty; the customs board stayed. https://en.wikipedia.org/wiki/Townshend_Acts
+- V Non-importation collapsed in 1770: New York gave it up in July, Boston in October. (extract) https://boston1775.blogspot.com/2020/08/non-importation-to-end.html
+
+### 1771 to 1773
+- V March 1771: Hutchinson's commission as governor reached Boston. https://en.wikipedia.org/wiki/Thomas_Hutchinson_(governor)
+- V 16 May 1771: Governor Tryon's militia broke the North Carolina Regulators at Alamance. Their quarrel was local taxes and officials, not Parliament. (extract) https://en.wikipedia.org/wiki/Battle_of_Alamance
+- V November 1771: the Massachusetts Spy attacked Hutchinson; he sought to prosecute and the grand jury would not indict. https://en.wikipedia.org/wiki/Isaiah_Thomas_(publisher) and (extract) https://boston1775.blogspot.com/2017/12/to-prosecute-printer-at-common-law.html
+- V 14 April 1772: at Weare, New Hampshire, mill men with blackened faces beat the sheriff who came to enforce the King's white pine law. Eight later pleaded guilty and paid small fines. https://en.wikipedia.org/wiki/Pine_Tree_Riot
+- V 9 to 10 June 1772: Rhode Islanders boarded and burned the revenue schooner Gaspee. A Crown commission could not get evidence and no one was sent to England. https://en.wikipedia.org/wiki/Gaspee_affair
+- V November 1772: after the Crown took over the pay of governor and judges, Boston set up a committee of correspondence; over 100 towns followed. https://en.wikipedia.org/wiki/Committee_of_correspondence
+- V 12 March 1773: Virginia's Burgesses formed an intercolonial committee of correspondence. Same page.
+- V 1773: Franklin sent letters of Hutchinson and Oliver to Boston, asking that they not be published; they were printed in June. The assembly petitioned for Hutchinson's removal. https://en.wikipedia.org/wiki/Hutchinson_letters_affair
+- V 10 May 1773: Tea Act assented; it let the East India Company send tea straight to its own agents in America. https://en.wikipedia.org/wiki/Boston_Tea_Party
+- V 16 December 1773: Boston destroyed the tea. DISAGREE 340 or 342 chests; say "hundreds of chests" or nothing. Same page.
+- V Elsewhere: New York's and Philadelphia's consignees resigned and their ships went back to England; Charleston's tea was landed and held by customs. Same page.
+
+### 1774 to 1776
+- V 29 January 1774: at the Privy Council's "Cockpit" Wedderburn abused Franklin, the petition against Hutchinson was refused, and Franklin lost his post office place next day. (extract) https://founders.archives.gov/documents/Franklin/01-21-02-0018
+- V 22 April 1774: New Yorkers emptied a captain's private tea into the harbour. (extract) https://www.battlefields.org/learn/articles/other-tea-parties
+- V Port Act passed 31 March 1774; from 1 June Boston harbour was closed until the tea was paid for. https://en.wikipedia.org/wiki/Intolerable_Acts and https://www.nps.gov/mima/radicalization.htm
+- V 13 May 1774: General Gage arrived as governor. (extract) https://founders.archives.gov/documents/Adams/06-02-02-0021
+- V 20 May 1774: Massachusetts Government Act took away the elected council and limited town meetings. https://en.wikipedia.org/wiki/Massachusetts_Government_Act Crowds then closed the courts, as at Worcester. https://www.nps.gov/mima/radicalization.htm
+- V 27 May 1774: Virginia members, dissolved by their governor, called for a general congress. (extract) https://colonialwilliamsburg.org/learn/deep-dives/dissolution-of-the-house-of-burgesses
+- V 17 June 1774: the Massachusetts House at Salem, door locked against the governor's messenger, chose delegates to a congress. (extract) https://masshist.org/publications/adams-papers/index.php/view/ADMS-06-02-02-0016
+- V 9 September 1774: the Suffolk Resolves (first draft by Joseph Warren) were approved; Revere carried them to Congress, which endorsed them on 17 September. https://en.wikipedia.org/wiki/Suffolk_Resolves
+- V First Continental Congress met 5 September 1774, twelve colonies, not Georgia. 20 October: the Association, a boycott of British goods from 1 December. https://en.wikipedia.org/wiki/First_Continental_Congress
+- V October 1774: Maryland crowd forced the owner of the Peggy Stewart to burn his ship and tea. (extract) https://www.nps.gov/articles/000/the-mob-and-the-peggy-stewart.htm
+- V 22 December 1774: tea burned at Greenwich, New Jersey. (extract) https://en.wikipedia.org/wiki/Greenwich_Tea_Party
+- V 20 to 27 February 1775: North offered to stop taxing any colony that paid its share of defence and government on terms Parliament approved. Congress rejected it in July. https://en.wikipedia.org/wiki/Conciliatory_Resolution
+- V 30 March 1775: New England Restraining Act confined New England's trade to Britain, Ireland and the British West Indies and barred it from the North Atlantic fisheries from July. https://en.wikipedia.org/wiki/New_England_Restraining_Act
+- V 14 April 1775: Gage received Lord Dartmouth's orders, dated January, to act and to arrest leaders of the Provincial Congress. (extract) https://clements.umich.edu/exhibit/bloody-work/expecting-a-tumult
+- V Franklin left London 20 March 1775 and reached Philadelphia 5 May. (extract) https://founders.archives.gov/documents/Franklin/01-22-02-0023
+- V Second Continental Congress met 10 May 1775; took on the army 14 June; named Washington 15 June. Georgia came fully later in 1775. https://en.wikipedia.org/wiki/Second_Continental_Congress
+- V 5 to 8 July 1775: Congress sent the Olive Branch Petition to the King. 23 August: the King proclaimed the colonies in rebellion and would not receive it. https://en.wikipedia.org/wiki/Olive_Branch_Petition
+- V Church: see People below. His letter was brought to Washington in September 1775; a council examined him on 3 October. https://www.nps.gov/articles/decoding-benjamin-church.htm
+- V 22 December 1775: Prohibitory Act cut off the colonies' trade and made their ships lawful prize. https://en.wikipedia.org/wiki/Prohibitory_Act
+- V 10 January 1776: Paine's Common Sense printed in Philadelphia, unsigned. Sales figures disagree; say "sold in great numbers". https://en.wikipedia.org/wiki/Common_Sense
+- V 27 February 1776: North Carolina militia broke a Loyalist force at Moore's Creek Bridge. https://en.wikipedia.org/wiki/Battle_of_Moore%27s_Creek_Bridge
+- V 4 to 5 March 1776 guns on Dorchester Heights; 17 March the British left. Sources under "The campaign" below the council lines and at https://www.nps.gov/articles/000/evacuation-of-boston-1776.htm
+- V 12 April 1776 North Carolina's Halifax Resolves; 15 May Virginia told its delegates to move independence; 7 June Lee moved it and John Adams seconded; 2 July twelve voted yes, New York not voting; 4 July the Declaration was approved. https://en.wikipedia.org/wiki/Lee_Resolution
+- V 1776: British landed on Staten Island from 2 July, beat Washington on Long Island on 27 August and took New York city in September. https://en.wikipedia.org/wiki/Battle_of_Long_Island
+- V 19 December 1776: Paine's The American Crisis, No. 1, appeared in Philadelphia. (extract) https://en.wikipedia.org/wiki/The_American_Crisis That it was read to the troops before Trenton is later legend: do not say it. https://allthingsliberty.com/2016/01/a-brief-publication-history-of-the-times-that-try-mens-souls/
+- V 25 to 26 December 1776: Washington crossed the Delaware and took Trenton. https://en.wikipedia.org/wiki/Battle_of_Trenton
+- V Franklin sailed for France on 26 October 1776 and landed in December. (extract) https://founders.archives.gov/documents/Franklin/01-23-02-0010
+
+### People
+- John Adams. V Lawyer; Braintree Instructions 1765; defended the soldiers 1770; delegate to Congress 1774 to 1776; moved for Washington's command in 1775 and seconded independence. https://en.wikipedia.org/wiki/John_Adams
+- V Quote (closing for the soldiers, December 1770): "Facts are stubborn things". https://www.masshist.org/publications/adams-papers/index.php/view/ADMS-05-03-02-0001-0004-0016
+- Benjamin Franklin. V Colonial agent in London 1757 to 1775. https://en.wikipedia.org/wiki/Benjamin_Franklin
+- V Quote (to the Commons, February 1766, on what is now the pride of Americans): "To wear their old cloaths over again, till they can make new ones." https://exhibits.lib.utah.edu/s/fighting-words/page/the-examination-of-doctor-benjamin-franklin
+- Benjamin Church. V Doctor, trusted on the Committee of Safety, secretly reporting to Gage by early 1775. Found out in autumn 1775, expelled, confined in Connecticut; released to sail in 1778 and the ship was never heard of again. https://en.wikipedia.org/wiki/Benjamin_Church_(physician)
+- V Quote (last words of his intercepted cipher letter, July 1775): "Make use of every precaution or I perish." https://www.nps.gov/articles/decoding-benjamin-church.htm
+- I Church himself said the letter was meant to deter an attack; the record of his guilt rests also on Gage's papers. Say "found out", not why he did it.
+
+### The other twelve colonies
+- New Hampshire. V Sent no one to the Stamp Act Congress (money trouble, then no sitting assembly); Pine Tree Riot 1772; Fort William and Mary 1774. Stamp Act Congress and Pine Tree pages above.
+- Rhode Island. V At the Stamp Act Congress; burned the Gaspee. Pages above.
+- Connecticut. V At the Stamp Act Congress; the Powder Alarm reached it in 1774. https://en.wikipedia.org/wiki/Powder_Alarm
+- New York. V Hosted the Stamp Act Congress; quarrelled over supplying troops; did not vote on 2 July 1776. Pages above.
+- New Jersey. V At the Stamp Act Congress; burned tea at Greenwich 1774. Pages above.
+- Pennsylvania. V At the Stamp Act Congress; sent the tea ship home 1773. Pages above.
+- Delaware. V At the Stamp Act Congress and the First Congress. Pages above.
+- Maryland. V At the Stamp Act Congress; the Peggy Stewart burned 1774. Pages above.
+- Virginia. V Not at the Stamp Act Congress (governor kept the assembly from meeting); non-importation 1769, committee 1773, call for a congress 1774. Pages above.
+- North Carolina. V Not at the Stamp Act Congress (assembly prorogued); Regulators crushed 1771; first to authorise independence, April 1776. Pages above.
+- South Carolina. V At the Stamp Act Congress; Charleston's tea held by customs. Pages above.
+- Georgia. V Not at the Stamp Act Congress (governor) or the First Congress; came to the Second in 1775. Pages above.
+
+### Native nations, 1765 to 1774
+Peoples with their own aims: never a target, never land to be won.
+- Stockbridge Mohicans. V After 1763 settlers took thousands of acres by squatting, bad purchases and debt, and pushed Mohicans off the town council. In 1765 they appealed in London and got only promises. They wanted their lands back and fair treatment. https://allthingsliberty.com/2016/02/the-stockbridge-mohican-community-1775-1783/
+- V 1765: unable otherwise to pay debts, they asked the General Court for leave to sell outlying land. https://www.bidwellhousemuseum.org/blog/2021/04/06/bidwell-lore-the-dispossession-of-the-mohican-land-in-stockbridge/
+- Oneida. V Samuel Kirkland was their missionary from 1766 and spoke for them against encroaching settlers. https://www.nps.gov/people/reverend-samuel-kirkland.htm
+- V At Fort Stanwix in 1768 they wanted the line drawn to keep the carrying place in their hands; Johnson wanted it for the colony. https://www.nps.gov/articles/000/1768-boundary-line-treaty-of-fort-stanwix.htm
+- Mohawk. V Sir William Johnson, superintendent for the northern Indians, lived with Molly Brant, a Mohawk; her ties strengthened his. He died 11 July 1774 and Guy Johnson succeeded him. https://en.wikipedia.org/wiki/Sir_William_Johnson,_1st_Baronet
+- V The Mohawk disputed a huge land patent (Kayaderosseras) for decades; a settlement came in 1768. (extract) https://en.wikipedia.org/wiki/Kayaderossera_patent
+- I For the game: what the Mohawk wanted was to keep their land and the Crown's promises about it. Never scalp bounties, as reward or action.
+
+### True models for secret orders
+- V Gaspee burned (1772); tea destroyed (1773); powder and cannon carried off from Fort William and Mary (December 1774); cannon hidden at Salem while a drawbridge stayed up (February 1775). Pages above.
+- V Revere and a band of mechanics watched the regulars' movements and met at the Green Dragon. https://www.masshist.org/objects/cabinet/april2002/reveretranscription.htm
+
+### Added for particular cards
+- V 21 September 1774: leaders meeting at Worcester urged towns to form minute companies. https://en.wikipedia.org/wiki/Powder_Alarm
+- V May 1775: a subcommittee of the Committee of Safety, chaired by Church, advised defensive works at Prospect Hill and Bunker Hill. https://en.wikipedia.org/wiki/Benjamin_Church_(physician)
+- V After the Prohibitory Act, Patriots answered with letters of marque for privateers. https://en.wikipedia.org/wiki/Prohibitory_Act

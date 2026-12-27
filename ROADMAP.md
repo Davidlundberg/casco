@@ -14,10 +14,18 @@ The Revolution run from a map of New England. Spec: docs/SPEC.md.
 
 - v0.5.0 (2026-12-26): the campaign is the game. The main page opens straight into The Revolution, 1774; the 1765 town game and its code are removed, and the address the campaign was first tried at forwards to the main page. A saved war carries over. The title shows the version. A phone holding v0.4.0 was rehearsed taking this version in both browser engines; not yet tried on a real iPhone.
 
+- v0.6.0 (2026-12-27): the long road. The game is now Boston, 1765: it starts in autumn 1765 and can run to December 1776, by seasons in peace and months in war. The goal is always on screen, with three roads to win: arms, the purse, union. War comes only by your doing, through the Crown's temper; in peace the Crown still sends detachments and columns. Coin, powder and influence pay for orders, with no cap on their number, and standing choices are switched at any time. Buildings have three levels and towns grow. Eleven people, now with John Adams, Franklin and Church. Spies and sabotage. People and armies are pieces moved on the map, with two militia companies from the first turn. A calendar of 46 real events on their real dates, with mirror cards. Balance tested with five kinds of test player on three levels. A war saved by an older version does not carry over. Design: docs/CAMPAIGN.md. Not yet tried on a real iPhone.
+
 ## Next
-- From the first real playthrough: the goal is not told and there is one way to win. Design before code: the goal on screen from the start, more than one way to win (arms, squeezing the garrison, politics), a war the player chooses to start, spies and sabotage as orders, money and influence that matter, more movement and building, and an earlier start.
-- The fight for Boston as a live battle of several hundred men.
-- Boston as a city you build, street by street.
+1. Judge this version by play.
+2. The battle for Boston, live, at full size. First prove 400 figures on a phone.
+3. Boston's own city view.
+
+### Known weak spots
+- Battles are still plain rounds.
+- Powder piles up late in a peaceful game.
+- A calm, lawful game stays quiet until 1774.
+- No real iPhone test: there is no Xcode on the build machine.
 
 ## Later
 - Yorktown, 1781. Sound. Native iPhone wrapper.
