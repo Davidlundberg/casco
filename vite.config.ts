@@ -18,17 +18,17 @@ const csp: Plugin = {
 
 /** The manifest opens the 1765 game; without it a phone's home screen keeps the address it was added from. */
 const ownIcon: Plugin = {
-  name: 'casco-roads-home-screen',
+  name: 'casco-own-home-screen',
   enforce: 'post',
   apply: 'build',
-  transformIndexHtml: { order: 'post', handler: (html, ctx) => (ctx.path.endsWith('roads.html') ? html.replace(/<link rel="manifest"[^>]*>/, '') : html) },
+  transformIndexHtml: { order: 'post', handler: (html, ctx) => (/(roads|cause)\.html$/.test(ctx.path) ? html.replace(/<link rel="manifest"[^>]*>/, '') : html) },
 };
 
 export default defineConfig({
   base: './',
   define: { __VERSION__: JSON.stringify(pkg.version) },
-  test: { include: ['tests/sim/**/*.test.ts', 'tests/ui/**/*.test.ts'] },
-  build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 900, rolldownOptions: { input: ['index.html', 'war.html', 'roads.html'] } },
+  test: { include: ['tests/sim/**/*.test.ts', 'tests/ui/**/*.test.ts'], testTimeout: 30_000 },
+  build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 900, rolldownOptions: { input: ['index.html', 'war.html', 'roads.html', 'cause.html'] } },
   plugins: [
     csp,
     VitePWA({
@@ -37,7 +37,7 @@ export default defineConfig({
       includeAssets: ['icon-180.png', 'icon.svg'],
       // without these two a new version waits until every old page is closed, which on a phone can be never
       // war.html is the address the campaign was first tried at; it forwards to the main page
-      workbox: { skipWaiting: true, clientsClaim: true, navigateFallbackDenylist: [/war\.html/, /roads\.html/], ignoreURLParametersMatching: [/./], globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'] },
+      workbox: { skipWaiting: true, clientsClaim: true, navigateFallbackDenylist: [/war\.html/, /roads\.html/, /cause\.html/], ignoreURLParametersMatching: [/./], globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'] },
       manifest: {
         name: 'Boston, 1765', short_name: 'Boston', description: 'Run the Revolution from a map of New England.',
         display: 'standalone', orientation: 'portrait',

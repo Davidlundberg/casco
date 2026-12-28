@@ -314,6 +314,8 @@ h3 { font-size: 17px; color: var(--gold); margin-top: 6px; }
 .w-way .w-road { width: 30px; height: 30px; }
 .w-titlebox { display: grid; gap: 10px; padding: 14px; text-align: center; }
 .w-levels { display: flex; gap: 8px; }
+.w-new, .w-older { text-decoration: none; }
+.w-older { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-block: -6px; font-size: 16px; color: var(--gold); }
 .w-version { font-size: 14px; color: var(--gold); }
 .w-levels .key { flex: 1; font-weight: 700; }
 

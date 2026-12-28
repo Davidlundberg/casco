@@ -4,6 +4,8 @@ A turn-based strategy game for iPhone: run the Revolution from a map of New Engl
 Win by arms, by the purse or by union. The Crown's temper decides whether troops, arrests or war come.
 What comes of your choices is invented; what the game says happened follows the sources in `docs/HISTORY.md`.
 
+The newest game is The Cause, 1773 (`cause.html`, save key `casco.cause.v1`): thirteen seasons from summer 1773 to July 1776 on one map, with a decision each season, people to send, towns to build and battles to command. Rules in `src/cause/sim`, screens in `src/cause/ui`, design in `docs/DESIGN-V4.md`, numbers in `docs/BUILD-V4.md`. Boston, 1774 (`roads.html`) is an earlier, smaller slice.
+
 It runs in the browser, works offline once loaded, and keeps its save on the phone (key `casco.war.v2`). It collects nothing.
 
     npm install
